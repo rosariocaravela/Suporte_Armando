@@ -1,0 +1,10 @@
+{
+  "description": "Explore digital development and computer support services, view project examples, and request tailored technology solutions for personal and small-business needs.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
