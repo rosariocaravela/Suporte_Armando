@@ -1,7 +1,116 @@
-import { Icon, LinkButton, SectionHeading } from "../components/Icons";
-import { CTA, MaintenanceExamples, ProjectCard, SupportModes } from "../components/SharedSections";
-import { useApp } from "../context/AppContext";
+import { useState } from "react";
+import { Icon, LinkButton, SectionHeading } from "../components/shared/Icons";
+import {
+  CTA,
+  MaintenanceExamples,
+  ProjectCard,
+  SupportModes,
+} from "../components/shared/SharedSections";
 import { formatMoney } from "../utils/format";
+import { useApp } from "../context/AppContext";
+
+const HOME_SLIDES = [
+  {
+    src: "/images/studio.png",
+    title: "Soluções tecnológicas para o seu negócio",
+    lead: "Soluções tecnológicas para o",
+    highlight: "seu negócio.",
+    description:
+      "Desenvolvimento de software, assistência informática e suporte próximo para transformar desafios em soluções.",
+    alt: "Espaço de trabalho com computador e portátil para desenvolvimento de software.",
+    action: "Conheça os nossos serviços",
+    href: "#/servicos",
+  },
+  {
+    src: "/images/shop-software.png",
+    title: "Tecnologia ao seu alcance",
+    lead: "Tecnologia ao seu",
+    highlight: "alcance.",
+    description:
+      "Ferramentas digitais e sistemas práticos para organizar e fazer crescer o seu negócio.",
+    alt: "Profissional a analisar dados num computador numa pequena empresa.",
+    action: "Peça uma proposta",
+    href: "#/solicitar",
+  },
+  {
+    src: "/images/home-support.png",
+    title: "Suporte técnico com proximidade",
+    lead: "Suporte técnico",
+    highlight: "com proximidade.",
+    description:
+      "Orientação clara, assistência cuidada e acompanhamento para que a tecnologia continue a funcionar.",
+    alt: "Equipa a prestar apoio tecnológico e assistência informática.",
+    action: "Fale connosco",
+    href: "#/contactos",
+  },
+  {
+    src: "/images/maintenance.png",
+    title: "Cuidamos da sua tecnologia",
+    lead: "Cuidamos da sua",
+    highlight: "tecnologia.",
+    description:
+      "Diagnóstico e manutenção para recuperar o desempenho dos seus equipamentos com segurança e transparência.",
+    alt: "Técnico a reparar um computador portátil.",
+    action: "Pedir assistência",
+    href: "#/solicitar",
+  },
+] as const;
+
+function HomeHeroCarousel() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const slide = HOME_SLIDES[activeIndex];
+  const previousSlide = () =>
+    setActiveIndex((index) => (index - 1 + HOME_SLIDES.length) % HOME_SLIDES.length);
+  const nextSlide = () => setActiveIndex((index) => (index + 1) % HOME_SLIDES.length);
+
+  return (
+    <section className="home-hero-carousel" aria-label="Destaques Suporte-Trabalhos">
+      <div className="home-hero-layout">
+        <div className="home-hero-copy" aria-live="polite">
+          <span className="eyebrow">
+            TECNOLOGIA COM PROPÓSITO · 0{activeIndex + 1} / 0{HOME_SLIDES.length}
+          </span>
+          <h1>
+            {slide.lead} <span>{slide.highlight}</span>
+          </h1>
+          <p>{slide.description}</p>
+          <a href={slide.href} className="home-hero-carousel-cta">
+            {slide.action} <Icon name="arrow" size={17} />
+          </a>
+          <div
+            className="home-hero-carousel-controls"
+            role="group"
+            aria-label="Controlos dos destaques"
+          >
+            <button type="button" onClick={previousSlide} aria-label="Destaque anterior">
+              <Icon name="arrow" size={18} className="home-carousel-previous" />
+            </button>
+            {HOME_SLIDES.map((item, index) => (
+              <button
+                type="button"
+                key={item.src}
+                className={`home-hero-carousel-dot${index === activeIndex ? " is-active" : ""}`}
+                aria-label={`Mostrar destaque ${index + 1}: ${item.title}`}
+                aria-pressed={index === activeIndex}
+                onClick={() => setActiveIndex(index)}
+              >
+                <span />
+              </button>
+            ))}
+            <button type="button" onClick={nextSlide} aria-label="Próximo destaque">
+              <Icon name="arrow" size={18} />
+            </button>
+          </div>
+        </div>
+        <div className="home-hero-image-frame">
+          <a href={slide.href} aria-label={slide.action} className="home-hero-carousel-image-link">
+            <img key={slide.src} src={slide.src} alt={slide.alt} fetchPriority="high" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function ServiceFeature({ digital = false, data = false }: { digital?: boolean; data?: boolean }) {
   const category = data ? "dados" : digital ? "digital" : "assistencia";
@@ -96,61 +205,8 @@ export function HomePage() {
   const { projects } = useApp();
 
   return (
-    <>
-      <section className="hero container">
-        <div className="hero-content">
-          <div className="hero-eyebrow">
-            <span /> TECNOLOGIA COM PROPÓSITO. SOLUÇÕES COM PROXIMIDADE.
-          </div>
-          <h1>
-            Transformamos necessidades tecnológicas em <span>soluções práticas e eficientes.</span>
-          </h1>
-          <p>
-            Desenvolvimento de software, configuração de equipamentos e análise de dados para
-            pessoas, profissionais e pequenos negócios.
-          </p>
-          <div className="hero-buttons">
-            <LinkButton to="solicitar">Solicitar serviço</LinkButton>
-            <a href="#/servicos" className="hero-contact">
-              Explorar serviços <Icon name="arrow" size={17} />
-            </a>
-          </div>
-          <div className="hero-bottom">
-            <span className="small-check">
-              <Icon name="check" size={12} />
-            </span>
-            Soluções à sua medida <span className="separator">/</span> Pessoas em primeiro lugar
-          </div>
-        </div>
-        <div className="hero-image-wrap">
-          <div className="hero-frame">
-            <img
-              src="/images/studio.png"
-              alt="Espaço de trabalho com computador, código no ecrã e luz natural"
-              className="hero-image"
-              fetchPriority="high"
-            />
-            <div className="hero-scrim" aria-hidden="true" />
-            <div className="hero-image-label">
-              <span />
-              <span>Ideias que ganham vida</span>
-              <Icon name="spark" size={16} />
-            </div>
-            <div className="hero-floating">
-              <div className="floating-icon">
-                <Icon name="code" size={22} />
-              </div>
-              <div className="hero-floating-copy">
-                <strong>Tecnologia que faz sentido</strong>
-                <span>Software · Assistência · Dados</span>
-              </div>
-              <span className="floating-check">
-                <Icon name="check" size={14} />
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+    <div className="home-page">
+      <HomeHeroCarousel />
 
       <div className="trust-strip">
         <div className="container">
@@ -293,6 +349,6 @@ export function HomePage() {
       </section>
 
       <CTA />
-    </>
+    </div>
   );
 }

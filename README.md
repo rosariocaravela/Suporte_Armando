@@ -4,15 +4,19 @@ Plataforma de serviços tecnológicos, desenvolvimento de software, análise de 
 
 ## Arquitetura
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4 (`src/`)
-- **Backend API:** Express 5 em TypeScript (`server/`)
-- **Base de Dados:** MySQL 8 (`database/schema.sql`, ligação via `mysql2/promise`)
-- **Tipos Partilhados:** `shared/types.ts`
+- **Frontend:** React 19, TypeScript, Vite e Tailwind CSS v4 (`src/`). O router importa directamente os componentes de cada funcionalidade; os serviços de autenticação, catálogo, pedidos, notificações e demonstrações estão agrupados em `src/features/`.
+- **API:** Express 5 em TypeScript. `server/app.ts` compõe middlewares e módulos; `server/index.ts` verifica o schema e as migrations antes de iniciar.
+- **Módulos do backend:** `server/modules/` separa rotas, controllers, services, repositories e schemas Zod por domínio.
+- **Base de dados:** MySQL via `mysql2/promise`; ligação em `server/database/connection.ts`, schema de bootstrap em `database/schema.sql`, migrations versionadas em `database/migrations/` e seed em `database/seeds/`.
+- **Contratos partilhados:** `shared/contracts/`, com constantes de domínio em `shared/constants/` e uma entrada compatível em `shared/types.ts`.
+- **Uploads:** anexos ficam em `uploads/` e são servidos pela API apenas após autenticação e verificação de acesso ao pedido; não são servidos por `express.static`.
+
+O detalhe da árvore, das responsabilidades e do fluxo está em [`docs/architecture/PROJECT_STRUCTURE.md`](docs/architecture/PROJECT_STRUCTURE.md).
 
 ## Funcionalidades Principais
 
 1. **Catálogo & Preços Dinâmicos (MySQL):** Serviços, projetos do portfólio e tabela de preços carregados diretamente da base de dados.
-2. **Autenticação Real (JWT + bcrypt):** Registo de clientes, início de sessão e associação automática de pedidos anteriores pelo email.
+2. **Autenticação Real (JWT + bcrypt):** Registo de clientes com confirmação de email, início de sessão e associação de pedidos anteriores apenas após confirmação do endereço.
 3. **Pedidos de Serviço com Anexos:** Submissão de pedidos e contactos com upload de ficheiros (`PDF`, `JPG`, `PNG` até 5 MB) guardados em `uploads/`.
 4. **Área do Cliente & Painel Administrativo:**
    - Acompanhamento visual por etapas (`Registado` → `Em análise` → `Proposta` → `Aprovado` → `Concluído`)
@@ -21,12 +25,11 @@ Plataforma de serviços tecnológicos, desenvolvimento de software, análise de 
    - Aprovação ou pedido de revisão de proposta pelo cliente
    - Gestão da tabela de preços pelo administrador (CRUD em MySQL)
    - Notificações sincronizadas na base de dados
-5. **Portfólio Interativo ligado ao MySQL:** Aplicações *Papelaria+*, *Dia a Dia* e *Florir* com persistência real e reposição de dados iniciais.
+5. **Portfólio Interativo ligado ao MySQL:** Aplicações _Papelaria+_, _Dia a Dia_ e _Florir_ com persistência real e reposição de dados iniciais.
 
-## Contas de Teste pré-carregadas
+## Contas iniciais
 
-- **Cliente:** `cliente@suporte-trabalhos.pt` / `Cliente123!`
-- **Administrador:** `admin@suporte-trabalhos.pt` / `Admin123!`
+Quando a tabela `users` está vazia, o seed cria as contas iniciais usando `SEED_ADMIN_PASSWORD` e `SEED_CLIENT_PASSWORD` do `.env`. Define palavras-passe locais fortes antes de executar `npm run db:init`; as credenciais não são guardadas no código. Utilizadores e hashes já existentes não são substituídos.
 
 ## Comandos
 
@@ -34,13 +37,26 @@ Plataforma de serviços tecnológicos, desenvolvimento de software, análise de 
 # 1. Configurar variáveis de ambiente (.env)
 cp .env.example .env
 
-# 2. Inicializar o schema e dados na base de dados MySQL
+# 2. Definir JWT_SECRET, APP_BASE_URL, SMTP_* e as palavras-passe do seed no .env
+
+# 3. Inicializar o schema, migrations e dados de demonstração na base MySQL
 npm run db:init
 
-# 3. Executar API TypeScript + Frontend Vite em desenvolvimento
+# 4. Executar API TypeScript + frontend Vite em desenvolvimento
 npm run dev
 
-# 4. Compilar para produção (TypeScript + Vite)
+# 5. Verificar tipos e testes
+npm run typecheck
+npm run test
+
+# 6. Aplicar migrations SQL pendentes (com backup prévio)
+npm run db:migrate
+
+# 7. Compilar para produção (TypeScript + Vite)
 npm run build
 npm start
 ```
+
+Em produção, `JWT_SECRET` é obrigatório. `CORS_ORIGIN` aceita uma lista de origens separadas por vírgula. Migrations são aplicadas apenas através dos comandos explícitos `npm run db:init` ou `npm run db:migrate`, nunca no arranque normal do servidor.
+
+O registo exige confirmação por email. Configure `SMTP_HOST`, `SMTP_PORT` e `SMTP_FROM` (e credenciais, se necessárias); `APP_BASE_URL` deve apontar para o endereço público do frontend. Em desenvolvimento, sem SMTP, o link é apresentado nos logs da API. Para bases de dados existentes, faça backup e execute `npm run db:migrate` antes de iniciar a API; a migration de confirmação preserva as contas existentes como já verificadas.

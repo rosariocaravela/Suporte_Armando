@@ -8,7 +8,11 @@ import type {
   ServiceRequestItem,
   UserProfile,
 } from "@shared/types";
-import { api, getStoredToken, setStoredToken } from "../api/client";
+import { getStoredToken, setStoredToken } from "../api/client";
+import { authService } from "../features/auth/services/authService";
+import { catalogService } from "../features/catalog/services/catalogService";
+import { notificationsService } from "../features/notifications/services/notificationsService";
+import { requestsService } from "../features/requests/services/requestsService";
 
 export interface ToastMessage {
   id: number;
@@ -30,21 +34,40 @@ interface AppContextValue {
   showToast: (text: string, type?: ToastMessage["type"]) => void;
   dismissToast: (id: number) => void;
   login: (email: string, password: string) => Promise<UserProfile>;
-  register: (payload: { name: string; email: string; phone?: string; password: string }) => Promise<UserProfile>;
+  register: (payload: {
+    name: string;
+    email: string;
+    phone?: string;
+    password: string;
+  }) => Promise<void>;
   logout: () => void;
   updateProfile: (name: string, phone?: string | null) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
-  refreshCatalog: () => Promise<void>;
+  refreshCatalog: (includeInternal?: boolean) => Promise<void>;
   submitRequest: (formData: FormData) => Promise<ServiceRequestItem>;
   replyRequest: (
     id: number,
-    payload: { body: string; quotedAmount?: number | null; quoteNotes?: string | null; status?: RequestStatus },
+    payload: {
+      body: string;
+      quotedAmount?: number | null;
+      quoteNotes?: string | null;
+      status?: RequestStatus;
+    },
   ) => Promise<ServiceRequestItem>;
-  updateRequestStatus: (id: number, status: RequestStatus, note?: string) => Promise<ServiceRequestItem>;
+  updateRequestStatus: (
+    id: number,
+    status: RequestStatus,
+    note?: string,
+  ) => Promise<ServiceRequestItem>;
   markNotificationRead: (id?: number) => Promise<void>;
   updatePriceItem: (
     id: number,
-    payload: { valueEur: number | null; qualifier?: PriceItem["qualifier"]; showPublic?: boolean; unit?: string },
+    payload: {
+      valueEur: number | null;
+      qualifier?: PriceItem["qualifier"];
+      showPublic?: boolean;
+      unit?: string;
+    },
   ) => Promise<void>;
   createPriceItem: (payload: {
     name: string;
@@ -90,13 +113,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, 4500);
   }, []);
 
-  const refreshCatalog = useCallback(async () => {
+  const refreshCatalog = useCallback(async (includeInternal = false) => {
     setCatalogLoading(true);
     try {
       const [svcRes, projRes, priceRes] = await Promise.all([
-        api.getServices(),
-        api.getProjects(),
-        api.getPrices(true),
+        catalogService.getServices(),
+        catalogService.getProjects(),
+        catalogService.getPrices(includeInternal),
       ]);
       setServices(svcRes.services);
       setProjects(projRes.projects);
@@ -116,7 +139,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     setWorkspaceLoading(true);
     try {
-      const [reqRes, notifRes] = await Promise.all([api.getRequests(), api.getNotifications()]);
+      const [reqRes, notifRes] = await Promise.all([
+        requestsService.list(),
+        notificationsService.list(),
+      ]);
       setRequests(reqRes.requests);
       setNotifications(notifRes.notifications);
     } catch (err) {
@@ -127,8 +153,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshCatalog();
-  }, [refreshCatalog]);
+    refreshCatalog(user?.role === "admin");
+  }, [refreshCatalog, user?.role]);
 
   useEffect(() => {
     async function restoreSession() {
@@ -138,7 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const { user: me } = await api.me();
+        const { user: me } = await authService.me();
         setUser(me);
         await refreshWorkspace();
       } catch {
@@ -152,7 +178,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshWorkspace]);
 
   async function login(email: string, password: string): Promise<UserProfile> {
-    const res = await api.login(email, password);
+    const res = await authService.login(email, password);
     setStoredToken(res.token);
     setUser(res.user);
     await refreshWorkspace();
@@ -165,13 +191,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     email: string;
     phone?: string;
     password: string;
-  }): Promise<UserProfile> {
-    const res = await api.register(payload);
-    setStoredToken(res.token);
-    setUser(res.user);
-    await refreshWorkspace();
-    showToast("Conta criada e sessão iniciada com sucesso.", "success");
-    return res.user;
+  }): Promise<void> {
+    await authService.register(payload);
+    showToast("Conta criada. Confirme o seu email para iniciar sessão.", "success");
   }
 
   function logout() {
@@ -183,13 +205,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   async function updateProfile(name: string, phone?: string | null) {
-    const res = await api.updateMe({ name, phone });
+    const res = await authService.updateProfile({ name, phone });
     setUser(res.user);
     showToast("Dados do perfil atualizados.", "success");
   }
 
   async function submitRequest(formData: FormData): Promise<ServiceRequestItem> {
-    const res = await api.createRequest(formData);
+    const res = await requestsService.create(formData);
     if (user) {
       await refreshWorkspace();
     }
@@ -198,9 +220,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function replyRequest(
     id: number,
-    payload: { body: string; quotedAmount?: number | null; quoteNotes?: string | null; status?: RequestStatus },
+    payload: {
+      body: string;
+      quotedAmount?: number | null;
+      quoteNotes?: string | null;
+      status?: RequestStatus;
+    },
   ): Promise<ServiceRequestItem> {
-    const res = await api.replyRequest(id, payload);
+    const res = await requestsService.reply(id, payload);
     setRequests((prev) => prev.map((r) => (r.id === id ? res.request : r)));
     await refreshWorkspace();
     return res.request;
@@ -211,14 +238,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     status: RequestStatus,
     note?: string,
   ): Promise<ServiceRequestItem> {
-    const res = await api.updateRequestStatus(id, status, note);
+    const res = await requestsService.updateStatus(id, status, note);
     setRequests((prev) => prev.map((r) => (r.id === id ? res.request : r)));
     await refreshWorkspace();
     return res.request;
   }
 
   async function markNotificationRead(id?: number) {
-    await api.markNotificationsRead(id);
+    await notificationsService.markRead(id);
     setNotifications((prev) =>
       prev.map((n) => (id === undefined || n.id === id ? { ...n, isRead: true } : n)),
     );
@@ -226,9 +253,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   async function updatePriceItem(
     id: number,
-    payload: { valueEur: number | null; qualifier?: PriceItem["qualifier"]; showPublic?: boolean; unit?: string },
+    payload: {
+      valueEur: number | null;
+      qualifier?: PriceItem["qualifier"];
+      showPublic?: boolean;
+      unit?: string;
+    },
   ) {
-    const res = await api.updatePrice(id, payload);
+    const res = await catalogService.updatePrice(id, payload);
     setPrices((prev) => prev.map((p) => (p.id === id ? res.price : p)));
     showToast("Tabela de preços atualizada na base de dados.", "success");
   }
@@ -242,7 +274,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     unit: string;
     showPublic: boolean;
   }) {
-    const res = await api.createPrice(payload);
+    const res = await catalogService.createPrice(payload);
     setPrices((prev) => [...prev, res.price]);
     showToast("Novo serviço adicionado à tabela de preços.", "success");
   }

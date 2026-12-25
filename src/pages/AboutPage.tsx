@@ -1,5 +1,5 @@
-import { Icon, PageIntro, SectionHeading } from "../components/Icons";
-import { CTA } from "../components/SharedSections";
+import { Icon, PageIntro, SectionHeading } from "../components/shared/Icons";
+import { CTA } from "../components/shared/SharedSections";
 
 function Team() {
   const members = [

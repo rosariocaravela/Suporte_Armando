@@ -1,13 +1,3 @@
-:root {
-  --navy: #101d35;
-  --blue: #2563eb;
-  --muted: #64748b;
-  --cream: #f3f6fa;
-  --border: #e2e8f0;
-  --success: #16a34a;
-  --warning: #f59e0b;
-  --danger: #dc2626;
-}
 @layer base {
   body {
     color: #101d35;

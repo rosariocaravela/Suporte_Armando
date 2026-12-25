@@ -1,10 +1,12 @@
-import { ensureDatabaseSchema } from "./db.js";
-import { seedDatabase } from "./seed.js";
+import { ensureDatabaseSchema } from "./database/connection.js";
+import { runMigrations } from "./database/migrations.js";
+import { seedDatabase } from "../database/seeds/seed.js";
 
 async function main() {
   await ensureDatabaseSchema();
+  await runMigrations();
   await seedDatabase();
-  console.log("[DB] Schema verified and seed data ready in MySQL.");
+  console.log("[DB] Schema, migrations and seed data ready in MySQL.");
   process.exit(0);
 }
 

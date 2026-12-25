@@ -1,147 +1,224 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, Languages, Menu, X } from "lucide-react";
 import {
-  FaXTwitter,
-  FaInstagram,
-  FaLinkedin,
-  FaYoutube,
-  FaWhatsapp,
-} from "react-icons/fa6";
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  ChevronDown,
+  Code,
+  Database,
+  LifeBuoy,
+  Menu,
+  Monitor,
+  Sparkles,
+  UserRound,
+  Wrench,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { Logo } from "@/components/Icons";
-import { NotificationsMenu } from "@/components/NotificationsMenu";
+import { BUSINESS_CONTACT } from "@shared/constants/contact";
+import { Icon, Logo } from "@/components/shared/Icons";
+import { NotificationsMenu } from "@/components/layout/NotificationsMenu";
+
+type MenuLink = {
+  label: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: string;
+};
 
 type MegaColumn = {
   eyebrow: string;
-  links: { label: string; href: string; badge?: string }[];
+  links: MenuLink[];
 };
 
 type MegaMenu = {
-  columns: MegaColumn[];
-  footerLinks?: { label: string; href: string }[];
-  showSocials?: boolean;
-  image: { src: string; alt: string };
-  imageCaption?: string;
-};
-
-const SOLUTIONS_MENU: MegaMenu = {
-  columns: [
-    {
-      eyebrow: "Áreas de Serviço",
-      links: [
-        {
-          label: "Desenvolvimento de software",
-          href: "#/servicos?categoria=digital",
-          badge: "Popular",
-        },
-        { label: "Manutenção e suporte", href: "#/servicos?categoria=assistencia" },
-        { label: "Dados e inteligência", href: "#/servicos?categoria=dados" },
-      ],
-    },
-    {
-      eyebrow: "Como Trabalhamos",
-      links: [
-        { label: "Todos os serviços", href: "#/servicos" },
-        { label: "Sobre nós", href: "#/sobre" },
-        { label: "Pedir avaliação", href: "#/solicitar" },
-      ],
-    },
-  ],
-  footerLinks: [
-    { label: "Tabela de preços", href: "#/precos" },
-    { label: "Fale connosco", href: "#/contactos" },
-  ],
-  showSocials: true,
-  image: {
-    src: "/images/shop-software.png",
-    alt: "Desenvolvimento de aplicações e soluções digitais",
-  },
-  imageCaption: "Soluções práticas e à medida do seu negócio",
-};
-
-const PRICING_MENU: MegaMenu = {
-  columns: [
-    {
-      eyebrow: "Valores de Referência",
-      links: [
-        { label: "Configuração e suporte", href: "#/precos" },
-        { label: "Software e dados", href: "#/precos", badge: "Desde 80 €" },
-        { label: "Projetos à medida", href: "#/solicitar" },
-      ],
-    },
-    {
-      eyebrow: "Acompanhamento",
-      links: [
-        { label: "Pedir orçamento", href: "#/solicitar" },
-        { label: "Acompanhar propostas", href: "#/conta" },
-        { label: "Tirar dúvidas", href: "#/contactos" },
-      ],
-    },
-  ],
-  footerLinks: [{ label: "Sem surpresas antes da confirmação", href: "#/precos" }],
-  image: {
-    src: "/images/maintenance.png",
-    alt: "Assistência informática e configuração transparente",
-  },
-  imageCaption: "Valores claros antes de qualquer intervenção",
-};
-
-const PORTFOLIO_MENU: MegaMenu = {
-  columns: [
-    {
-      eyebrow: "Demos Interativas (MySQL)",
-      links: [
-        { label: "Papelaria+ · Vendas & Stock", href: "#/demo/gestock", badge: "Ao vivo" },
-        { label: "Dia a Dia · Agenda", href: "#/demo/agenda-mais" },
-        { label: "Florir · Encomendas", href: "#/demo/essencia" },
-      ],
-    },
-    {
-      eyebrow: "Explorar",
-      links: [
-        { label: "Ver todo o portfólio", href: "#/portfolio" },
-        { label: "Exemplos de assistência", href: "#/portfolio" },
-        { label: "Quero uma aplicação assim", href: "#/solicitar?servico=aplicacoes-web" },
-      ],
-    },
-  ],
-  footerLinks: [{ label: "Dados guardados em tempo real no MySQL", href: "#/portfolio" }],
-  image: {
-    src: "/images/studio.png",
-    alt: "Espaço de desenvolvimento e portfólio interativo",
-  },
-  imageCaption: "Experimente aplicações reais antes de decidir",
+  title: string;
+  description: string;
+  featureTitle: string;
+  featureDescription: string;
+  featureHref: string;
+  columns: [MegaColumn, MegaColumn];
 };
 
 const MEGA_MENUS: Record<string, MegaMenu> = {
-  Soluções: SOLUTIONS_MENU,
-  Preços: PRICING_MENU,
-  Portfólio: PORTFOLIO_MENU,
+  Soluções: {
+    title: "Soluções",
+    description: "Tecnologia próxima e prática para resolver os desafios do seu negócio.",
+    featureTitle: "Acompanhamento próximo",
+    featureDescription: "Uma equipa consigo, da primeira conversa à entrega.",
+    featureHref: "#/contactos",
+    columns: [
+      {
+        eyebrow: "ÁREAS DE SERVIÇO",
+        links: [
+          {
+            label: "Desenvolvimento digital",
+            description: "Websites, aplicações e sistemas à medida.",
+            href: "#/servicos?categoria=digital",
+            icon: Code,
+          },
+          {
+            label: "Assistência técnica",
+            description: "Configuração, manutenção e suporte.",
+            href: "#/servicos?categoria=assistencia",
+            icon: Wrench,
+          },
+          {
+            label: "Dados e análises",
+            description: "Informação clara para melhores decisões.",
+            href: "#/servicos?categoria=dados",
+            icon: BarChart3,
+          },
+        ],
+      },
+      {
+        eyebrow: "COMECE AQUI",
+        links: [
+          {
+            label: "Explorar serviços",
+            description: "Conheça todas as áreas em que ajudamos.",
+            href: "#/servicos",
+            icon: Monitor,
+          },
+          {
+            label: "Pedir orçamento",
+            description: "Conte-nos o que precisa.",
+            href: "#/solicitar",
+            icon: ArrowUpRight,
+          },
+          {
+            label: "Falar connosco",
+            description: "Esclareça as suas dúvidas com a equipa.",
+            href: "#/contactos",
+            icon: LifeBuoy,
+          },
+        ],
+      },
+    ],
+  },
+  Portfólio: {
+    title: "Portfólio",
+    description: "Experimente aplicações e conheça projectos pensados para necessidades reais.",
+    featureTitle: "Ideias que ganham vida",
+    featureDescription: "Veja como soluções digitais podem simplificar o dia a dia.",
+    featureHref: "#/portfolio",
+    columns: [
+      {
+        eyebrow: "DEMONSTRAÇÕES",
+        links: [
+          {
+            label: "Papelaria+",
+            description: "Vendas e gestão de stock.",
+            href: "#/demo/gestock",
+            icon: Database,
+            badge: "Interativa",
+          },
+          {
+            label: "Dia a Dia",
+            description: "Agenda e marcação de serviços.",
+            href: "#/demo/agenda-mais",
+            icon: Monitor,
+          },
+          {
+            label: "Florir",
+            description: "Encomendas e acompanhamento.",
+            href: "#/demo/essencia",
+            icon: Sparkles,
+          },
+        ],
+      },
+      {
+        eyebrow: "EXPLORAR",
+        links: [
+          {
+            label: "Ver todo o portfólio",
+            description: "Projectos e exemplos de trabalho.",
+            href: "#/portfolio",
+            icon: Code,
+          },
+          {
+            label: "Conhecer a equipa",
+            description: "Saiba mais sobre a nossa forma de trabalhar.",
+            href: "#/sobre",
+            icon: UserRound,
+          },
+          {
+            label: "Propor um projecto",
+            description: "Vamos conversar sobre a sua ideia.",
+            href: "#/solicitar",
+            icon: ArrowUpRight,
+          },
+        ],
+      },
+    ],
+  },
+  Preços: {
+    title: "Preços claros",
+    description: "Consulte valores de referência e peça uma proposta adequada ao seu projecto.",
+    featureTitle: "Sem surpresas",
+    featureDescription: "Alinhamos o âmbito e o investimento antes de começar.",
+    featureHref: "#/precos",
+    columns: [
+      {
+        eyebrow: "VALORES DE REFERÊNCIA",
+        links: [
+          {
+            label: "Tabela de preços",
+            description: "Consulte os serviços com valores públicos.",
+            href: "#/precos",
+            icon: BarChart3,
+          },
+          {
+            label: "Assistência informática",
+            description: "Opções para configuração e manutenção.",
+            href: "#/servicos?categoria=assistencia",
+            icon: Wrench,
+          },
+          {
+            label: "Projectos digitais",
+            description: "Soluções avaliadas à medida.",
+            href: "#/servicos?categoria=digital",
+            icon: Code,
+          },
+        ],
+      },
+      {
+        eyebrow: "PRÓXIMOS PASSOS",
+        links: [
+          {
+            label: "Pedir orçamento",
+            description: "Receba uma proposta para a sua necessidade.",
+            href: "#/solicitar",
+            icon: ArrowUpRight,
+          },
+          {
+            label: "Como trabalhamos",
+            description: "Conheça o processo de acompanhamento.",
+            href: "#/sobre",
+            icon: UserRound,
+          },
+          {
+            label: "Falar com a equipa",
+            description: "Estamos disponíveis para ajudar.",
+            href: "#/contactos",
+            icon: LifeBuoy,
+          },
+        ],
+      },
+    ],
+  },
 };
 
 const NAV_ITEMS = [
+  { label: "Início", routeKey: "", href: "#/", hasMenu: false },
   { label: "Soluções", routeKey: "servicos", hasMenu: true },
-  { label: "Preços", routeKey: "precos", hasMenu: true },
   { label: "Portfólio", routeKey: "portfolio", hasMenu: true },
-  { label: "Sobre nós", routeKey: "sobre", hasMenu: false, href: "#/sobre" },
-  { label: "Contactos", routeKey: "contactos", hasMenu: false, href: "#/contactos" },
+  { label: "Preços", routeKey: "precos", hasMenu: true },
+  { label: "Sobre nós", routeKey: "sobre", href: "#/sobre", hasMenu: false },
 ] as const;
-
-const LANGUAGES = [
-  { code: "PT", label: "Português" },
-  { code: "EN", label: "English" },
-  { code: "FR", label: "Français" },
-  { code: "ES", label: "Español" },
-] as const;
-
-const SOCIALS = [
-  { href: "#/contactos", label: "WhatsApp", icon: FaWhatsapp },
-  { href: "#/contactos", label: "Instagram", icon: FaInstagram },
-  { href: "#/contactos", label: "LinkedIn", icon: FaLinkedin },
-  { href: "#/contactos", label: "X", icon: FaXTwitter },
-  { href: "#/contactos", label: "YouTube", icon: FaYoutube },
-];
 
 export default function Navbar2({
   active = "",
@@ -155,432 +232,262 @@ export default function Navbar2({
   const { user } = useApp();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [internalMobileOpen, setInternalMobileOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>(LANGUAGES[0]);
   const headerRef = useRef<HTMLElement>(null);
-  const langRef = useRef<HTMLDivElement>(null);
 
   const mobileOpen = menu ?? internalMobileOpen;
-  const setMobileOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+  const setMobileOpen = (next: boolean | ((previous: boolean) => boolean)) => {
     const resolved = typeof next === "function" ? next(mobileOpen) : next;
     setInternalMobileOpen(resolved);
     setMenu?.(resolved);
   };
-
-  const initials = user
-    ? user.name
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase())
-        .join("")
-    : "";
-
-  const toggleMenu = (label: string, hasMenu: boolean) => {
-    if (!hasMenu) {
-      setOpenMenu(null);
-      return;
-    }
-    setLangOpen(false);
-    setOpenMenu((current) => (current === label ? null : label));
-  };
+  const activeMenu = openMenu ? MEGA_MENUS[openMenu] : null;
+  const accountLabel = user ? (user.role === "admin" ? "Painel Admin" : "Minha área") : "Entrar";
 
   const closeAll = () => {
     setOpenMenu(null);
-    setLangOpen(false);
     setMobileOpen(false);
   };
 
+  const toggleMenu = (label: string) => {
+    setOpenMenu((current) => (current === label ? null : label));
+  };
+
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+    const handleOutside = (event: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
         setOpenMenu(null);
-        setLangOpen(false);
-      }
-      if (langRef.current && !langRef.current.contains(e.target as Node)) {
-        setLangOpen(false);
       }
     };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpenMenu(null);
-        setLangOpen(false);
-        setMobileOpen(false);
-      }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeAll();
     };
-    const handleHashChange = () => {
-      setOpenMenu(null);
-      setLangOpen(false);
-      setMobileOpen(false);
-    };
+    const handleHashChange = () => closeAll();
+
     document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEsc);
+    document.addEventListener("keydown", handleEscape);
     window.addEventListener("hashchange", handleHashChange);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEsc);
+      document.removeEventListener("keydown", handleEscape);
       window.removeEventListener("hashchange", handleHashChange);
     };
   }, []);
 
-  const activeMenu = openMenu ? MEGA_MENUS[openMenu] : null;
-
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 flex justify-center px-4 py-3">
-      <div className="w-full max-w-7xl">
-        <motion.div
-          layout
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="rounded-3xl border border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_2px_8px_rgba(11,19,43,0.04),0_16px_38px_-10px_rgba(29,78,216,0.12)]"
-        >
-          {/* Top row */}
-          <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-7">
-            <Logo />
+    <header ref={headerRef} className="app-header">
+      <div className="header-topbar">
+        <div className="nav-container header-topbar-inner">
+          <span className="header-topbar-slogan">Smart Solutions, Better Results</span>
+          <div className="header-topbar-right">
+            <a
+              href={`tel:${BUSINESS_CONTACT.phone}`}
+              aria-label={`Ligar para ${BUSINESS_CONTACT.phoneDisplay}`}
+            >
+              <Icon name="phone" size={15} />
+              <span>{BUSINESS_CONTACT.phoneDisplay}</span>
+            </a>
+            <a
+              className="header-topbar-email"
+              href={`mailto:${BUSINESS_CONTACT.email}`}
+              aria-label={`Enviar email para ${BUSINESS_CONTACT.email}`}
+            >
+              <Icon name="mail" size={15} />
+              <span>{BUSINESS_CONTACT.email}</span>
+            </a>
+            <a
+              className="header-topbar-whatsapp"
+              href={BUSINESS_CONTACT.whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Contactar pelo WhatsApp"
+            >
+              <Icon name="message" size={15} />
+              <span>WhatsApp</span>
+            </a>
+            <span className="header-topbar-note">Atendimento por marcação</span>
+          </div>
+        </div>
+      </div>
+      <div className="nav-container">
+        <div className="nav-row">
+          <Logo light />
 
-            {/* Desktop nav */}
-            <nav className="hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
-              {NAV_ITEMS.map((item) => {
-                const isOpen = openMenu === item.label;
-                const isRouteActive = active === item.routeKey;
-                if (!item.hasMenu) {
-                  return (
-                    <a
-                      key={item.label}
-                      href={item.href}
-                      onClick={() => closeAll()}
-                      aria-current={isRouteActive ? "page" : undefined}
-                      className={`rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
-                        isRouteActive
-                          ? "bg-blue-50 text-blue-600 font-semibold"
-                          : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  );
-                }
+          <nav className="nav-pill" aria-label="Navegação principal">
+            {NAV_ITEMS.map((item) => {
+              const isActive = active === item.routeKey;
+              const isOpen = openMenu === item.label;
+
+              if (!item.hasMenu) {
                 return (
-                  <button
-                    type="button"
+                  <a
                     key={item.label}
-                    onClick={() => toggleMenu(item.label, item.hasMenu)}
-                    aria-expanded={isOpen}
-                    className={`flex items-center gap-1 rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
-                      isOpen
-                        ? "bg-slate-100 text-slate-900"
-                        : isRouteActive
-                          ? "bg-blue-50 text-blue-600 font-semibold"
-                          : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                    }`}
+                    href={item.href}
+                    onClick={closeAll}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`nav-item${isActive ? " is-active" : ""}`}
                   >
                     {item.label}
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform duration-300 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
+                  </a>
                 );
-              })}
-            </nav>
+              }
 
-            {/* Right actions */}
-            <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
-              {/* Language switcher */}
-              <div className="relative" ref={langRef}>
+              return (
                 <button
+                  key={item.label}
                   type="button"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    setLangOpen((v) => !v);
-                  }}
-                  aria-expanded={langOpen}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
-                    langOpen
-                      ? "bg-slate-100 text-slate-900"
-                      : "text-slate-600 hover:bg-slate-100/80"
-                  }`}
+                  onClick={() => toggleMenu(item.label)}
+                  aria-expanded={isOpen}
+                  aria-haspopup="true"
+                  className={`nav-item${isOpen || isActive ? " is-active" : ""}`}
                 >
-                  <Languages className="h-4 w-4" />
-                  {language.code}
+                  {item.label}
                   <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-300 ${
-                      langOpen ? "rotate-180" : ""
-                    }`}
+                    size={13}
+                    className={isOpen ? "nav-chevron is-open" : "nav-chevron"}
+                    aria-hidden="true"
                   />
                 </button>
+              );
+            })}
+          </nav>
 
-                <AnimatePresence>
-                  {langOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                      transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute right-0 top-full z-30 mt-2 w-44 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(16,29,53,0.16)]"
-                    >
-                      {LANGUAGES.map((lng) => (
-                        <button
-                          type="button"
-                          key={lng.code}
-                          onClick={() => {
-                            setLanguage(lng);
-                            setLangOpen(false);
-                          }}
-                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <span>
-                            {lng.label} <span className="text-slate-400">({lng.code})</span>
-                          </span>
-                          {lng.code === language.code && (
-                            <Check className="h-4 w-4 text-blue-600" />
-                          )}
-                        </button>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
+          <div className="nav-actions">
+            <div className="nav-desktop-tools">
               <NotificationsMenu />
-
-              <a
-                href={user ? "#/conta" : "#/entrar"}
-                onClick={() => closeAll()}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
-                  user
-                    ? "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
-                    : "border-slate-200 bg-slate-50 text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                {user && (
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-600 text-[11px] font-bold text-white">
-                    {initials || "ST"}
-                  </span>
-                )}
-                {user ? (user.role === "admin" ? "Painel Admin" : "Minha área") : "Entrar"}
-              </a>
-
-              <a
-                href="#/solicitar"
-                onClick={() => closeAll()}
-                className="rounded-full bg-gradient-to-r from-[#0B132B] to-[#1D4ED8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:brightness-110"
-              >
-                Solicitar serviço
-              </a>
             </div>
 
-            {/* Mobile right icons + trigger */}
-            <div className="flex items-center gap-2 lg:hidden">
+            <a className="nav-login" href={user ? "#/conta" : "#/entrar"} onClick={closeAll}>
+              {accountLabel}
+            </a>
+            <a className="nav-cta" href="#/solicitar" onClick={closeAll}>
+              Falar com especialista
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+
+            <div className="nav-mobile-actions">
               <NotificationsMenu />
               <button
                 type="button"
-                onClick={() => setMobileOpen((v) => !v)}
-                className="flex items-center justify-center rounded-full p-2 text-slate-700 hover:bg-slate-100"
+                className="mobile-menu-toggle"
+                onClick={() => setMobileOpen((open) => !open)}
                 aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
                 aria-expanded={mobileOpen}
               >
-                {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                {mobileOpen ? <X size={22} /> : <Menu size={22} />}
               </button>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Desktop mega dropdown */}
-          <AnimatePresence initial={false}>
-            {activeMenu && (
-              <motion.div
-                key={openMenu}
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="hidden overflow-hidden border-t border-slate-100 lg:block"
-              >
-                <div className="grid grid-cols-[1fr_1fr_auto] gap-10 px-8 pb-8 pt-6">
-                  {activeMenu.columns.map((col, colIdx) => (
-                    <div key={col.eyebrow} className="flex flex-col gap-5">
-                      <span className="w-fit rounded-full border border-slate-200 px-3.5 py-1 text-xs font-medium text-slate-500">
-                        {col.eyebrow}
-                      </span>
-                      <ul className="flex flex-col gap-3.5">
-                        {col.links.map((link) => (
-                          <li key={link.label}>
-                            <a
-                              href={link.href}
-                              onClick={() => closeAll()}
-                              className="group flex items-center gap-2 text-lg font-semibold text-slate-900 transition-colors hover:text-blue-600"
-                            >
+      <AnimatePresence initial={false}>
+        {activeMenu && (
+          <motion.div
+            key={openMenu}
+            className="mega-panel"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+          >
+            <section className="mega-intro">
+              <div className="mega-intro-copy">
+                <span className="mega-overline">SUPORTE-TRABALHOS</span>
+                <h2>{activeMenu.title}</h2>
+                <p>{activeMenu.description}</p>
+              </div>
+              <a href={activeMenu.featureHref} className="mega-feature" onClick={closeAll}>
+                <span className="mega-feature-icon">
+                  <LifeBuoy size={18} aria-hidden="true" />
+                </span>
+                <strong>{activeMenu.featureTitle}</strong>
+                <span>{activeMenu.featureDescription}</span>
+                <span className="mega-feature-action">
+                  Saber mais <ArrowRight size={14} aria-hidden="true" />
+                </span>
+              </a>
+            </section>
+
+            {activeMenu.columns.map((column) => (
+              <section className="mega-column" key={column.eyebrow}>
+                <h3>{column.eyebrow}</h3>
+                <ul>
+                  {column.links.map((link) => {
+                    const LinkIcon = link.icon;
+                    return (
+                      <li key={link.label}>
+                        <a href={link.href} className="mega-link" onClick={closeAll}>
+                          <span className="mega-link-icon">
+                            <LinkIcon size={17} aria-hidden="true" />
+                          </span>
+                          <span className="mega-link-copy">
+                            <strong>{link.label}</strong>
+                            <small>{link.description}</small>
+                          </span>
+                          {link.badge && <span className="mega-badge">{link.badge}</span>}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {mobileOpen && (
+          <motion.div
+            key="mobile-panel"
+            className="mobile-menu-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
+            <nav aria-label="Navegação móvel">
+              {NAV_ITEMS.map((item) =>
+                item.hasMenu ? (
+                  <div className="mobile-nav-group" key={item.label}>
+                    <button type="button" onClick={() => toggleMenu(item.label)}>
+                      {item.label}
+                      <ChevronDown
+                        size={15}
+                        className={openMenu === item.label ? "nav-chevron is-open" : "nav-chevron"}
+                      />
+                    </button>
+                    {openMenu === item.label && activeMenu && (
+                      <div className="mobile-submenu">
+                        {activeMenu.columns.flatMap((column) =>
+                          column.links.map((link) => (
+                            <a href={link.href} key={link.label} onClick={closeAll}>
                               {link.label}
-                              {link.badge && (
-                                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white group-hover:bg-blue-700">
-                                  {link.badge}
-                                </span>
-                              )}
+                              <small>{link.description}</small>
                             </a>
-                          </li>
-                        ))}
-                      </ul>
-
-                      {colIdx === activeMenu.columns.length - 1 && activeMenu.footerLinks && (
-                        <div className="mt-auto flex flex-col gap-2 pt-8">
-                          {activeMenu.footerLinks.map((item) => (
-                            <a
-                              key={item.label}
-                              href={item.href}
-                              onClick={() => closeAll()}
-                              className="text-sm text-slate-400 transition-colors hover:text-slate-700"
-                            >
-                              {item.label}
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-
-                  {/* Preview image */}
-                  <div className="relative hidden h-60 w-72 flex-col justify-end overflow-hidden rounded-2xl md:flex">
-                    <img
-                      src={activeMenu.image.src}
-                      alt={activeMenu.image.alt}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                    {activeMenu.imageCaption && (
-                      <div className="relative z-10 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-4 pt-12">
-                        <p className="text-sm font-medium text-white">
-                          {activeMenu.imageCaption}
-                        </p>
+                          )),
+                        )}
                       </div>
                     )}
                   </div>
-                </div>
+                ) : (
+                  <a href={item.href} key={item.label} onClick={closeAll}>
+                    {item.label}
+                  </a>
+                ),
+              )}
+            </nav>
 
-                {activeMenu.showSocials && (
-                  <div className="flex items-center gap-4 px-8 pb-7">
-                    {SOCIALS.map(({ href, label, icon: SocialIcon }) => (
-                      <a
-                        key={label}
-                        href={href}
-                        onClick={() => closeAll()}
-                        aria-label={label}
-                        className="text-slate-600 transition-colors hover:text-blue-600"
-                      >
-                        <SocialIcon className="h-5 w-5" />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Mobile panel */}
-          <AnimatePresence initial={false}>
-            {mobileOpen && (
-              <motion.div
-                key="mobile-panel"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="overflow-hidden border-t border-slate-100 lg:hidden"
-              >
-                <div className="flex flex-col gap-1 px-5 pb-6 pt-3">
-                  {NAV_ITEMS.map((item) =>
-                    item.hasMenu ? (
-                      <div key={item.label} className="flex flex-col">
-                        <button
-                          type="button"
-                          onClick={() => toggleMenu(item.label, true)}
-                          className="flex items-center justify-between rounded-xl px-3 py-3 text-left text-base font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          {item.label}
-                          <ChevronDown
-                            className={`h-4 w-4 transition-transform ${
-                              openMenu === item.label ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-
-                        {openMenu === item.label && activeMenu && (
-                          <div className="ml-3 mb-2 flex flex-col gap-2.5 border-l-2 border-blue-100 pl-4 pt-1">
-                            {activeMenu.columns.flatMap((c) =>
-                              c.links.map((link) => (
-                                <a
-                                  key={link.label}
-                                  href={link.href}
-                                  onClick={() => closeAll()}
-                                  className="flex items-center gap-2 py-1 text-sm font-medium text-slate-600 hover:text-blue-600"
-                                >
-                                  {link.label}
-                                  {link.badge && (
-                                    <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase text-white">
-                                      {link.badge}
-                                    </span>
-                                  )}
-                                </a>
-                              )),
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <a
-                        key={item.label}
-                        href={item.href}
-                        onClick={() => closeAll()}
-                        className="flex items-center justify-between rounded-xl px-3 py-3 text-left text-base font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        {item.label}
-                      </a>
-                    ),
-                  )}
-
-                  {/* Mobile language switcher */}
-                  <div className="mt-2 flex flex-col gap-2 border-t border-slate-100 pt-4">
-                    <span className="px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      Idioma
-                    </span>
-                    <div className="flex flex-wrap gap-2 px-3">
-                      {LANGUAGES.map((lng) => (
-                        <button
-                          type="button"
-                          key={lng.code}
-                          onClick={() => setLanguage(lng)}
-                          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            lng.code === language.code
-                              ? "border-slate-900 bg-slate-900 text-white"
-                              : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                          }`}
-                        >
-                          {lng.code}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-col gap-2.5 border-t border-slate-100 pt-4">
-                    <a
-                      href={user ? "#/conta" : "#/entrar"}
-                      onClick={() => closeAll()}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-5 py-2.5 text-center text-sm font-semibold text-slate-900"
-                    >
-                      {user ? (user.role === "admin" ? "Painel Admin" : "Minha área") : "Entrar"}
-                    </a>
-                    <a
-                      href="#/solicitar"
-                      onClick={() => closeAll()}
-                      className="rounded-full bg-[#101D35] px-5 py-2.5 text-center text-sm font-semibold text-white"
-                    >
-                      Solicitar serviço
-                    </a>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      </div>
+            <div className="mobile-menu-actions">
+              <a href={user ? "#/conta" : "#/entrar"} onClick={closeAll}>
+                {accountLabel}
+              </a>
+              <a href="#/solicitar" onClick={closeAll}>
+                Falar com especialista <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

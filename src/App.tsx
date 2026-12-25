@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { ApplicationDemo } from "./Applications";
-import { Footer } from "./components/Footer";
-import { Header } from "./components/Header";
-import { Icon, LinkButton } from "./components/Icons";
-import { ToastContainer } from "./components/ToastContainer";
+import { ApplicationDemo } from "./features/demos/components/Applications";
+import { AuthPage } from "./features/auth/components/AuthPage";
+import { VerifyEmailPage } from "./features/auth/components/VerifyEmailPage";
+import { ContactRequestPage } from "./features/requests/components/ContactRequestPage";
+import { PortfolioPage } from "./features/catalog/components/PortfolioPage";
+import { PricesPage } from "./features/catalog/components/PricesPage";
+import { ProjectDetailPage } from "./features/catalog/components/ProjectDetailPage";
+import { ServiceDetailPage } from "./features/catalog/components/ServiceDetailPage";
+import { ServicesPage } from "./features/catalog/components/ServicesPage";
+import { WorkspacePage } from "./features/workspace/components/WorkspacePage";
+import { Footer } from "./components/layout/Footer";
+import { Header } from "./components/layout/Header";
+import { Icon, LinkButton } from "./components/shared/Icons";
+import { ToastContainer } from "./components/shared/ToastContainer";
 import { AppProvider, useApp } from "./context/AppContext";
 import { AboutPage } from "./pages/AboutPage";
-import { AuthPage } from "./pages/AuthPage";
-import { ContactRequestPage } from "./pages/ContactRequestPage";
 import { HomePage } from "./pages/HomePage";
-import { PortfolioPage } from "./pages/PortfolioPage";
-import { PricesPage } from "./pages/PricesPage";
-import { ProjectDetailPage } from "./pages/ProjectDetailPage";
-import { ServiceDetailPage } from "./pages/ServiceDetailPage";
-import { ServicesPage } from "./pages/ServicesPage";
-import { WorkspacePage } from "./pages/WorkspacePage";
 
 function NotFound() {
   return (
@@ -36,6 +37,7 @@ const routeTitles: Record<string, string> = {
   solicitar: "Solicitar serviço",
   entrar: "Entrar",
   cadastro: "Criar conta",
+  "verificar-email": "Confirmar email",
   conta: "Minha área",
 };
 
@@ -103,12 +105,7 @@ function Site() {
           <PortfolioPage />
         ) : route === "demo" ? (
           demoProject ? (
-            <ApplicationDemo
-              key={id}
-              type={demoProject.demoType}
-              name={demoProject.name}
-              id={id}
-            />
+            <ApplicationDemo key={id} type={demoProject.demoType} name={demoProject.name} id={id} />
           ) : (
             <NotFound />
           )
@@ -120,6 +117,8 @@ function Site() {
           <ContactRequestPage />
         ) : route === "entrar" || route === "cadastro" ? (
           <AuthPage key={route} />
+        ) : route === "verificar-email" ? (
+          <VerifyEmailPage key={query} query={query} />
         ) : route === "proposta" || route === "conta" || route === "administrador" ? (
           <WorkspacePage />
         ) : route === "solicitar" ? (
