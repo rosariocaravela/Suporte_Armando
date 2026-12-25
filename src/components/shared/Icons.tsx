@@ -20,7 +20,9 @@ export type IconName =
   | "search"
   | "bell"
   | "file"
-  | "refresh";
+  | "refresh"
+  | "instagram"
+  | "facebook";
 
 export function Icon({
   name = "arrow",
@@ -101,6 +103,16 @@ export function Icon({
         <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
         <path d="M3 21v-5h5" />
       </>
+    ),
+    instagram: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="0.6" />
+      </>
+    ),
+    facebook: (
+      <path d="M14 21v-8h3l.5-3H14V8.3c0-.9.3-1.6 1.7-1.6h1.9V4a25 25 0 0 0-2.7-.2c-2.7 0-4.6 1.6-4.6 4.7V10H7.5v3h2.8v8" />
     ),
   };
 

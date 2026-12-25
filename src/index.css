@@ -3584,19 +3584,6 @@ h2 {
   height: 100%;
   object-fit: cover;
 }
-.service-art > .service-photo-icon {
-  position: absolute;
-  bottom: 15px;
-  left: 17px;
-  background: #ffffffed;
-  border: 1px solid #ffffff60;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  color: #294d63;
-}
 .team-photo-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

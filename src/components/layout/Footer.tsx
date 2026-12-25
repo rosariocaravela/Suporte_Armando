@@ -17,6 +17,22 @@ export function Footer() {
               <a href="#/contactos" aria-label="Abrir página de contactos">
                 <Icon name="message" size={18} />
               </a>
+              <a
+                href={BUSINESS_CONTACT.instagramUrl}
+                aria-label="Abrir Instagram"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="instagram" size={18} />
+              </a>
+              <a
+                href={BUSINESS_CONTACT.facebookUrl}
+                aria-label="Abrir Facebook"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="facebook" size={18} />
+              </a>
             </div>
           </div>
           <nav className="refined-footer-column" aria-label="Ligações úteis">

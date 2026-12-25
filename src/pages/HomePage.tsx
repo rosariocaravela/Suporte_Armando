@@ -1,13 +1,6 @@
 import { useState } from "react";
-import { Icon, LinkButton, SectionHeading } from "../components/shared/Icons";
-import {
-  CTA,
-  MaintenanceExamples,
-  ProjectCard,
-  SupportModes,
-} from "../components/shared/SharedSections";
-import { formatMoney } from "../utils/format";
-import { useApp } from "../context/AppContext";
+import { Icon, SectionHeading } from "../components/shared/Icons";
+import { CTA } from "../components/shared/SharedSections";
 
 const HOME_SLIDES = [
   {
@@ -53,6 +46,36 @@ const HOME_SLIDES = [
     alt: "Técnico a reparar um computador portátil.",
     action: "Pedir assistência",
     href: "#/solicitar",
+  },
+] as const;
+
+const HOME_ARTICLES = [
+  {
+    category: "ASSISTÊNCIA INFORMÁTICA",
+    image: "/images/maintenance.png",
+    title: "Quando é importante pedir um diagnóstico ao computador?",
+    description:
+      "Lentidão, falhas frequentes ou dificuldades ao iniciar podem ter várias causas. Um diagnóstico ajuda a perceber os próximos passos.",
+    href: "#/servico/manutencao",
+    action: "Conhecer manutenção",
+  },
+  {
+    category: "GESTÃO DIGITAL",
+    image: "/images/shop-software.png",
+    title: "Como organizar produtos e acompanhar o stock?",
+    description:
+      "Registar produtos, vendas e existências num só sistema facilita a consulta da informação e reduz tarefas manuais.",
+    href: "#/servico/sistemas-gestao",
+    action: "Ver sistemas de gestão",
+  },
+  {
+    category: "DADOS E BACKUPS",
+    image: "/images/documents.png",
+    title: "Proteja os seus ficheiros antes de uma intervenção",
+    description:
+      "Guardar uma cópia dos documentos importantes ajuda a reduzir o risco de perda de dados antes de uma formatação ou reparação.",
+    href: "#/servico/dados",
+    action: "Conhecer backups",
   },
 ] as const;
 
@@ -119,6 +142,29 @@ function ServiceFeature({ digital = false, data = false }: { digital?: boolean; 
     : digital
       ? "Desenvolvimento de software"
       : "Manutenção e suporte";
+  const details = data
+    ? [
+        "Dashboards de vendas, despesas e stock",
+        "Organização e análise de dados do negócio",
+        "Relatórios automatizados e previsões",
+      ]
+    : digital
+      ? [
+          "Websites institucionais e comerciais",
+          "Sistemas de gestão, stock e agendamentos",
+          "Aplicações web, bases de dados e automatização",
+        ]
+      : [
+          "Diagnóstico, manutenção preventiva e otimização",
+          "Formatação, Windows, drivers e programas",
+          "Wi-Fi, impressoras, câmaras IP e suporte remoto",
+          "Backups, recuperação de dados e formação informática",
+        ];
+  const description = data
+    ? "Transformamos registos e folhas de cálculo em informação clara para acompanhar o negócio e apoiar decisões."
+    : digital
+      ? "Criamos websites, aplicações e sistemas que ajudam a apresentar o negócio e simplificar tarefas do dia a dia."
+      : "Avaliamos problemas e configuramos computadores com orientação clara, desde a manutenção até à proteção de dados.";
 
   return (
     <a href={`#/servicos?categoria=${category}`} className={`service-feature category-${category}`}>
@@ -141,22 +187,17 @@ function ServiceFeature({ digital = false, data = false }: { digital?: boolean; 
         <span>0{data ? 3 : digital ? 1 : 2} /</span>
       </div>
       <h3>{title}</h3>
-      <p>
-        {data
-          ? "Dashboards, análises e previsões para compreender o seu negócio e tomar decisões com mais confiança."
-          : digital
-            ? "Websites, aplicações e sistemas de gestão para organizar o seu negócio e transformar ideias em ferramentas úteis."
-            : "Diagnóstico, formatação, instalação e backups. Assistência próxima para manter a sua tecnologia a funcionar."}
-      </p>
-      <div className="service-tags">
-        {(data
-          ? ["Dashboards", "Análise", "Previsões"]
-          : digital
-            ? ["Websites", "Sistemas de gestão", "Monitorização"]
-            : ["Formatação", "Suporte remoto", "Backups"]
-        ).map((t) => (
-          <span key={t}>{t}</span>
-        ))}
+      <p>{description}</p>
+      <div className="service-feature-details">
+        <span>EXEMPLOS DO QUE PODE PEDIR</span>
+        <ul>
+          {details.map((detail) => (
+            <li key={detail}>
+              <Icon name="check" size={16} />
+              {detail}
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="service-feature-link">
         Explorar serviços <Icon size={18} />
@@ -165,45 +206,45 @@ function ServiceFeature({ digital = false, data = false }: { digital?: boolean; 
   );
 }
 
-function PricePreview() {
-  const { prices } = useApp();
-  const highlights = prices.filter((p) => p.showPublic && p.valueEur !== null).slice(0, 3);
-
+function RecentNews() {
   return (
-    <section className="price-preview">
-      <div>
-        <div className="eyebrow">PREÇOS CLAROS PARA COMEÇAR</div>
-        <h2>Saiba quanto pode custar.</h2>
-        <p>
-          Consulte valores de referência para serviços simples. Quando a necessidade é específica,
-          avaliamos primeiro e apresentamos um orçamento claro.
-        </p>
+    <section className="home-news-section">
+      <div className="container">
+        <div className="home-news-heading">
+          <div className="eyebrow">NOTÍCIAS E DICAS</div>
+          <h2>Ideias práticas para a sua tecnologia.</h2>
+          <p>
+            Conteúdos simples sobre assistência informática, soluções digitais e proteção dos seus
+            dados.
+          </p>
+        </div>
+        <div className="home-news-grid">
+          {HOME_ARTICLES.map((article) => (
+            <article className="home-news-card" key={article.title}>
+              <a
+                className="home-news-image"
+                href={article.href}
+                aria-label={`Ver serviço relacionado: ${article.title}`}
+              >
+                <img src={article.image} alt="" loading="lazy" />
+              </a>
+              <div className="home-news-body">
+                <span className="eyebrow">{article.category}</span>
+                <h3>{article.title}</h3>
+                <p>{article.description}</p>
+                <a className="text-link" href={article.href}>
+                  {article.action} <Icon name="arrow" size={16} />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
-      <div className="price-preview-list">
-        {(highlights.length
-          ? highlights.map((p) => [p.name, `desde ${formatMoney(p.valueEur!)}`] as const)
-          : ([
-              ["Diagnóstico informático", "desde 15,00 €"],
-              ["Configuração de impressora", "desde 20,00 €"],
-              ["Configuração de câmara IP", "desde 25,00 €"],
-            ] as const)
-        ).map(([name, value]) => (
-          <div key={name}>
-            <span>{name}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
-      </div>
-      <LinkButton to="precos" secondary>
-        Ver tabela completa
-      </LinkButton>
     </section>
   );
 }
 
 export function HomePage() {
-  const { projects } = useApp();
-
   return (
     <div className="home-page">
       <HomeHeroCarousel />
@@ -230,36 +271,12 @@ export function HomePage() {
           link="Todos os serviços"
           to="servicos"
         >
-          Três áreas. Uma equipa próxima. A solução certa para o que precisa.
+          Explore exemplos concretos de desenvolvimento, assistência informática e dados.
         </SectionHeading>
         <div className="service-features">
           <ServiceFeature digital />
           <ServiceFeature digital={false} />
           <ServiceFeature data />
-        </div>
-        <SupportModes />
-        <PricePreview />
-      </section>
-
-      <section className="projects-section">
-        <div className="container">
-          <SectionHeading
-            eyebrow="DO CONCEITO À SOLUÇÃO"
-            title="Pequenas aplicações. Grandes ajudas."
-            link="Explorar portfólio"
-            to="portfolio"
-          >
-            Experimente exemplos pensados para negócios reais, ligados à nossa base de dados.
-          </SectionHeading>
-          <div className="project-grid">
-            {projects.map((p) => (
-              <ProjectCard project={p} key={p.id} />
-            ))}
-          </div>
-          <p className="demo-note">
-            <span /> Projetos interativos. Possibilidades reais.
-          </p>
-          <MaintenanceExamples />
         </div>
       </section>
 
@@ -302,20 +319,13 @@ export function HomePage() {
       <section className="why-section">
         <div className="container why-inner">
           <div>
-            <div className="eyebrow">MAIS DO QUE TECNOLOGIA</div>
+            <div className="eyebrow">PORQUÊ ESCOLHER A SUPORTE-TRABALHOS?</div>
             <h2>
-              O seu projeto merece
-              <br />
-              um parceiro.{" "}
-              <span>
-                Não apenas
-                <br />
-                um prestador.
-              </span>
+              Uma equipa próxima. <span>Soluções que fazem sentido.</span>
             </h2>
             <p>
-              Trabalhamos com pessoas, não apenas com computadores.
-              <br />É essa proximidade que faz a diferença.
+              Ouvimos a sua necessidade, explicamos as opções e combinamos consigo uma solução
+              adequada ao projeto.
             </p>
             <a className="text-link" href="#/sobre">
               Saiba mais sobre nós <Icon size={17} />
@@ -323,15 +333,18 @@ export function HomePage() {
           </div>
           <div className="values-list">
             {[
-              ["Soluções à sua medida", "Cada realidade é única. A sua solução também deve ser."],
-              ["Comunicação direta e próxima", "Sem complicações. Sem linguagem que afasta."],
               [
-                "Qualidade e acompanhamento",
-                "Cuidamos dos detalhes e estamos presentes depois da entrega.",
+                "Soluções ajustadas à sua realidade",
+                "Cada necessidade merece uma resposta adequada.",
+              ],
+              ["Comunicação clara e próxima", "Explicamos as opções sem complicar."],
+              [
+                "Acompanhamento em cada etapa",
+                "Mantemos o contacto durante o trabalho e depois da entrega.",
               ],
               [
-                "Investimento que faz sentido",
-                "Propostas adequadas à dimensão e às necessidades do projeto.",
+                "Propostas proporcionais à necessidade",
+                "Definimos o âmbito antes de avançar com o serviço.",
               ],
             ].map(([title, desc]) => (
               <div key={title}>
@@ -348,6 +361,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <RecentNews />
       <CTA />
     </div>
   );

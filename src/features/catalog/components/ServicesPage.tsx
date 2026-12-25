@@ -108,27 +108,15 @@ export function ServicesPage({ query }: { query: string }) {
           </div>
         ) : (
           <div className="services-grid">
-            {filtered.map((s, i) => (
+            {filtered.map((s) => (
               <a href={`#/servico/${s.id}`} className="service-list-card" key={s.id}>
-                <div className={`service-art service-photo-art ${s.category}`}>
-                  <img
-                    src={s.imageUrl}
-                    alt={s.name}
-                    loading="lazy"
-                    style={{ objectPosition: `${35 + (i % 3) * 15}% center` }}
+                <div className={`service-list-icon ${s.category}`} aria-hidden="true">
+                  <Icon
+                    name={
+                      s.category === "digital" ? "code" : s.category === "dados" ? "chart" : "tool"
+                    }
+                    size={25}
                   />
-                  <span className="service-photo-icon">
-                    <Icon
-                      name={
-                        s.category === "digital"
-                          ? "code"
-                          : s.category === "dados"
-                            ? "chart"
-                            : "tool"
-                      }
-                      size={22}
-                    />
-                  </span>
                 </div>
                 <div className="service-list-body">
                   <span className="eyebrow">{categoryLabel(s.category)}</span>

@@ -8,16 +8,22 @@ export function SupportModes() {
       <div className="support-modes-intro">
         <Icon name="tool" size={23} />
         <div>
-          <strong>Assistência sem complicações.</strong>
-          <p>Primeiro percebemos o problema. Depois combinamos a melhor forma de ajudar.</p>
+          <strong>Onde e como atendemos.</strong>
+          <p>A modalidade depende do serviço, da localização e da disponibilidade.</p>
         </div>
       </div>
       <div>
-        <span>01 / NO SEU ESPAÇO</span>
+        <span>01 / À DISTÂNCIA</span>
+        <p>
+          Orientação para situações de software ou configuração compatíveis, com a sua autorização.
+        </p>
+      </div>
+      <div>
+        <span>02 / NO SEU ESPAÇO</span>
         <p>Deslocação mediante disponibilidade e localização.</p>
       </div>
       <div>
-        <span>02 / ENTREGA COMBINADA</span>
+        <span>03 / ENTREGA COMBINADA</span>
         <p>Receção e devolução do equipamento por marcação.</p>
       </div>
       <a className="text-link" href="#/solicitar?servico=manutencao">
