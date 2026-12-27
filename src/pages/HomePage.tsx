@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, SectionHeading } from "../components/shared/Icons";
 import { CTA } from "../components/shared/SharedSections";
 
@@ -22,7 +22,7 @@ const HOME_SLIDES = [
     description:
       "Ferramentas digitais e sistemas práticos para organizar e fazer crescer o seu negócio.",
     alt: "Profissional a analisar dados num computador numa pequena empresa.",
-    action: "Peça uma proposta",
+    action: "Solicitar serviço",
     href: "#/solicitar",
   },
   {
@@ -33,8 +33,8 @@ const HOME_SLIDES = [
     description:
       "Orientação clara, assistência cuidada e acompanhamento para que a tecnologia continue a funcionar.",
     alt: "Equipa a prestar apoio tecnológico e assistência informática.",
-    action: "Fale connosco",
-    href: "#/contactos",
+    action: "Solicitar serviço",
+    href: "#/solicitar",
   },
   {
     src: "/images/maintenance.png",
@@ -44,7 +44,7 @@ const HOME_SLIDES = [
     description:
       "Diagnóstico e manutenção para recuperar o desempenho dos seus equipamentos com segurança e transparência.",
     alt: "Técnico a reparar um computador portátil.",
-    action: "Pedir assistência",
+    action: "Solicitar serviço",
     href: "#/solicitar",
   },
 ] as const;
@@ -86,18 +86,28 @@ function HomeHeroCarousel() {
     setActiveIndex((index) => (index - 1 + HOME_SLIDES.length) % HOME_SLIDES.length);
   const nextSlide = () => setActiveIndex((index) => (index + 1) % HOME_SLIDES.length);
 
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const intervalId = window.setInterval(() => {
+      setActiveIndex((index) => (index + 1) % HOME_SLIDES.length);
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   return (
     <section className="home-hero-carousel" aria-label="Destaques Suporte-Trabalhos">
       <div className="home-hero-layout">
         <div className="home-hero-copy" aria-live="polite">
-          <span className="eyebrow">
+          <span className="eyebrow" key={`eyebrow-${activeIndex}`}>
             TECNOLOGIA COM PROPÓSITO · 0{activeIndex + 1} / 0{HOME_SLIDES.length}
           </span>
-          <h1>
+          <h1 key={`title-${activeIndex}`}>
             {slide.lead} <span>{slide.highlight}</span>
           </h1>
-          <p>{slide.description}</p>
-          <a href={slide.href} className="home-hero-carousel-cta">
+          <p key={`description-${activeIndex}`}>{slide.description}</p>
+          <a key={`action-${activeIndex}`} href={slide.href} className="home-hero-carousel-cta">
             {slide.action} <Icon name="arrow" size={17} />
           </a>
           <div
@@ -167,7 +177,10 @@ function ServiceFeature({ digital = false, data = false }: { digital?: boolean; 
       : "Avaliamos problemas e configuramos computadores com orientação clara, desde a manutenção até à proteção de dados.";
 
   return (
-    <a href={`#/servicos?categoria=${category}`} className={`service-feature category-${category}`}>
+    <a
+      href={`#/servicos?categoria=${category}`}
+      className={`service-feature category-${category} scroll-reveal`}
+    >
       <img
         className="service-feature-photo"
         src={
@@ -210,7 +223,7 @@ function RecentNews() {
   return (
     <section className="home-news-section">
       <div className="container">
-        <div className="home-news-heading">
+        <div className="home-news-heading scroll-reveal">
           <div className="eyebrow">NOTÍCIAS E DICAS</div>
           <h2>Ideias práticas para a sua tecnologia.</h2>
           <p>
@@ -220,7 +233,7 @@ function RecentNews() {
         </div>
         <div className="home-news-grid">
           {HOME_ARTICLES.map((article) => (
-            <article className="home-news-card" key={article.title}>
+            <article className="home-news-card scroll-reveal" key={article.title}>
               <a
                 className="home-news-image"
                 href={article.href}
@@ -245,11 +258,48 @@ function RecentNews() {
 }
 
 export function HomePage() {
+  const homePageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const homePage = homePageRef.current;
+    if (
+      !homePage ||
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const revealTargets = homePage.querySelectorAll<HTMLElement>(".scroll-reveal");
+    if (revealTargets.length === 0) return;
+
+    homePage.classList.add("has-scroll-reveal");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          } else {
+            entry.target.classList.remove("is-visible");
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -32px 0px" },
+    );
+
+    revealTargets.forEach((target) => observer.observe(target));
+
+    return () => {
+      observer.disconnect();
+      homePage.classList.remove("has-scroll-reveal");
+    };
+  }, []);
+
   return (
-    <div className="home-page">
+    <div className="home-page" ref={homePageRef}>
       <HomeHeroCarousel />
 
-      <div className="trust-strip">
+      <div className="trust-strip scroll-reveal">
         <div className="container">
           <span>PARA QUEM QUER IR MAIS LONGE</span>
           <div>
@@ -264,7 +314,7 @@ export function HomePage() {
         </div>
       </div>
 
-      <section className="section container">
+      <section className="section container scroll-reveal">
         <SectionHeading
           eyebrow="O QUE FAZEMOS"
           title="A solução certa. Para cada desafio."
@@ -280,7 +330,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="section container process-section">
+      <section className="section container process-section scroll-reveal">
         <SectionHeading
           eyebrow="SIMPLES, DO INÍCIO AO FIM"
           title="Boas soluções começam com uma conversa."
@@ -303,7 +353,7 @@ export function HomePage() {
             ],
             ["Entregamos e acompanhamos", "Ajudamos nos primeiros passos e continuamos por perto."],
           ].map(([title, text], i) => (
-            <div className="process-card" key={title}>
+            <div className="process-card scroll-reveal" key={title}>
               <div className="process-number">
                 <span>0{i + 1}</span>
                 <div />
@@ -316,7 +366,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="why-section">
+      <section className="why-section scroll-reveal">
         <div className="container why-inner">
           <div>
             <div className="eyebrow">PORQUÊ ESCOLHER A SUPORTE-TRABALHOS?</div>

@@ -1,34 +1,63 @@
 import type { PortfolioProject } from "@shared/types";
 import { ApplicationPreview } from "../../features/demos/components/Applications";
-import { Icon, LinkButton } from "./Icons";
+import { Icon } from "./Icons";
 
 export function SupportModes() {
+  const modes = [
+    {
+      number: "01",
+      icon: "monitor",
+      title: "À distância",
+      description:
+        "Orientação para software ou configuração compatíveis, sempre com a sua autorização.",
+      note: "Apoio remoto",
+    },
+    {
+      number: "02",
+      icon: "tool",
+      title: "No seu espaço",
+      description: "Deslocação disponível conforme o serviço, a localização e a agenda.",
+      note: "Mediante disponibilidade",
+    },
+    {
+      number: "03",
+      icon: "check",
+      title: "Entrega combinada",
+      description: "Receção e devolução do equipamento, organizadas por marcação.",
+      note: "Por marcação",
+    },
+  ] as const;
+
   return (
     <div className="support-modes">
       <div className="support-modes-intro">
-        <Icon name="tool" size={23} />
+        <div className="support-modes-heading-icon" aria-hidden="true">
+          <Icon name="tool" size={24} />
+        </div>
         <div>
-          <strong>Onde e como atendemos.</strong>
+          <span className="support-modes-eyebrow">MODALIDADES DE ATENDIMENTO</span>
+          <strong>Onde e como atendemos?</strong>
           <p>A modalidade depende do serviço, da localização e da disponibilidade.</p>
         </div>
       </div>
-      <div>
-        <span>01 / À DISTÂNCIA</span>
-        <p>
-          Orientação para situações de software ou configuração compatíveis, com a sua autorização.
-        </p>
+      <div className="support-modes-grid">
+        {modes.map((mode) => (
+          <article className="support-mode-card" key={mode.number}>
+            <div className="support-mode-card-top">
+              <span className="support-mode-icon" aria-hidden="true">
+                <Icon name={mode.icon} size={19} />
+              </span>
+              <span className="support-mode-number">{mode.number} / 03</span>
+            </div>
+            <h3>{mode.title}</h3>
+            <p>{mode.description}</p>
+            <span className="support-mode-note">
+              <Icon name="check" size={14} />
+              {mode.note}
+            </span>
+          </article>
+        ))}
       </div>
-      <div>
-        <span>02 / NO SEU ESPAÇO</span>
-        <p>Deslocação mediante disponibilidade e localização.</p>
-      </div>
-      <div>
-        <span>03 / ENTREGA COMBINADA</span>
-        <p>Receção e devolução do equipamento por marcação.</p>
-      </div>
-      <a className="text-link" href="#/solicitar?servico=manutencao">
-        Pedir assistência <Icon size={16} />
-      </a>
     </div>
   );
 }
@@ -147,7 +176,6 @@ export function CTA() {
         </h2>
         <p>Conte-nos o que precisa. Encontramos a solução, juntos.</p>
       </div>
-      <LinkButton to="solicitar">Vamos conversar</LinkButton>
     </section>
   );
 }

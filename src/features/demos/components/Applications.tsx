@@ -115,7 +115,7 @@ export function ApplicationPreview({ type }: { type: string }) {
         <ApplicationPanel type={type} preview />
       </div>
       <span className="preview-caption">
-        INTERFACE INTERATIVA <span>PERSISTIDA EM MYSQL</span>
+        INTERFACE INTERATIVA <span>DEMONSTRAÇÃO</span>
       </span>
     </div>
   );
@@ -166,8 +166,8 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
       const res = await demoService.checkoutStock(items);
       setStockItems(res.stock);
       setCart({});
-      setNotice(`Venda de ${formatMoney(total)} registada no MySQL e stock atualizado.`);
-      showToast("Venda registada na base de dados de demonstração.", "success");
+      setNotice(`Venda de ${formatMoney(total)} registada e stock atualizado.`);
+      showToast("Venda registada com sucesso.", "success");
     } catch (err) {
       setNotice((err as Error).message);
     } finally {
@@ -192,7 +192,7 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
       setAppointments(res.appointments);
       setAdding(false);
       form.reset();
-      setNotice("Compromisso guardado no MySQL.");
+      setNotice("Compromisso guardado.");
       showToast("Compromisso guardado na agenda.", "success");
     } catch (err) {
       setNotice((err as Error).message);
@@ -206,7 +206,7 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
     try {
       const res = await demoService.advanceOrder(orderId);
       setOrders(res.orders);
-      setNotice(`Estado da encomenda ${orderId} atualizado no MySQL.`);
+      setNotice(`Estado da encomenda ${orderId} atualizado.`);
       showToast(`Encomenda ${orderId} atualizada.`, "success");
     } catch (err) {
       setNotice((err as Error).message);
@@ -253,7 +253,7 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
         <div className="sample-sidebar-bottom">
           <span className="sample-avatar">AD</span>
           <div>
-            Ana · Demonstração<small>Ligado ao MySQL</small>
+            Ana · Demonstração<small>Perfil de demonstração</small>
           </div>
         </div>
       </aside>
@@ -289,7 +289,7 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
                     : "Acompanhe cada encomenda, do pedido à entrega."}
               </p>
             </div>
-            <span className="sample-live">MySQL Live</span>
+            <span className="sample-live">Demonstração</span>
           </div>
 
           <div className="sample-stats">
@@ -307,7 +307,7 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
                       `para ${day} de outubro`,
                     ],
                     ["Organização", "Pessoal", "um espaço para o seu dia"],
-                    ["Persistência", "MySQL", "dados guardados na BD"],
+                    ["Foco", "No essencial", "compromissos organizados"],
                   ]
                 : [
                     ["Encomendas", String(orders.length), "registadas no sistema"],
@@ -537,8 +537,8 @@ function ApplicationPanel({ type, preview = false }: { type: string; preview?: b
           )}
           {!preview && (
             <p className="sample-disclosure">
-              Esta demonstração interativa está ligada em tempo real ao MySQL. Pode testar
-              alterações e repor os dados iniciais a qualquer momento.
+              Esta demonstração interativa permite experimentar as funcionalidades e repor os dados
+              iniciais a qualquer momento.
             </p>
           )}
           {notice && (
@@ -571,7 +571,7 @@ export function ApplicationDemo({ type, name, id }: { type: string; name: string
         <div className="demo-bottom">
           <p>Gostava de uma aplicação assim para o seu negócio?</p>
           <a className="button button-primary" href="#/solicitar?servico=sistemas-gestao">
-            Quero uma solução semelhante →
+            Solicitar serviço →
           </a>
         </div>
       </div>

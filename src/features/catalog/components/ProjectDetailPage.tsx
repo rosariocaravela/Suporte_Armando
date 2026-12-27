@@ -37,7 +37,7 @@ export function ProjectDetailPage({ id }: { id: string }) {
         <div className="project-demo-action">
           <div>
             <h3>Veja como funciona, na prática.</h3>
-            <p>Explore a aplicação interativa ligada ao MySQL, sem precisar de criar conta.</p>
+            <p>Explore a aplicação interativa com dados de demonstração, sem precisar de criar conta.</p>
           </div>
           <LinkButton to={`demo/${project.id}`}>Experimentar aplicação</LinkButton>
         </div>
@@ -48,13 +48,12 @@ export function ProjectDetailPage({ id }: { id: string }) {
             <h2>Uma ideia, uma solução.</h2>
             <p>
               {project.description} Este projeto explora uma experiência simples e intuitiva,
-              adaptada às necessidades reais de pequenos negócios com base de dados MySQL.
+              adaptada às necessidades reais de pequenos negócios.
             </p>
             <h2>A nossa abordagem</h2>
             <p>
-              Começar pelo essencial: uma navegação clara, informação bem organizada em tabelas
-              relacionais e uma interface responsiva que funciona tanto no computador como no
-              telemóvel.
+              Começar pelo essencial: uma navegação clara, informação bem organizada e uma interface
+              responsiva que funciona tanto no computador como no telemóvel.
             </p>
           </div>
           <aside className="detail-aside">
@@ -70,7 +69,7 @@ export function ProjectDetailPage({ id }: { id: string }) {
                 <span key={t}>{t}</span>
               ))}
             </div>
-            <LinkButton to="solicitar?servico=aplicacoes-web">Quero uma solução assim</LinkButton>
+            <LinkButton to="solicitar?servico=aplicacoes-web">Solicitar serviço</LinkButton>
           </aside>
         </div>
       </section>

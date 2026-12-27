@@ -5,6 +5,7 @@ import path from "node:path";
 import { config } from "./config/env.js";
 import { securityConfig } from "./config/security.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import supabaseAuthRoutes from "./modules/auth/supabase-auth.routes.js";
 import catalogRoutes from "./modules/catalog/catalog.routes.js";
 import requestRoutes from "./modules/requests/requests.routes.js";
 import notificationRoutes from "./modules/notifications/notifications.routes.js";
@@ -42,7 +43,7 @@ export function createApp() {
     }
   });
 
-  app.use("/api/auth", authRoutes);
+  app.use("/api/auth", config.authProvider === "supabase" ? supabaseAuthRoutes : authRoutes);
   app.use("/api/auth", usersRoutes);
   app.use("/api/catalog", catalogRoutes);
   app.use("/api/requests", requestRoutes);

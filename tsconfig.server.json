@@ -12,5 +12,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["server/**/*", "shared/**/*", "database/seeds/**/*"]
+  "include": ["server/**/*", "shared/**/*", "database/seeds/**/*", "scripts/**/*"]
 }

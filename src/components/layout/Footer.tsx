@@ -49,9 +49,6 @@ export function Footer() {
             <a href="#/precos">
               <Icon name="chart" size={18} /> Preços
             </a>
-            <a href="#/conta">
-              <Icon name="file" size={18} /> Minha área
-            </a>
           </nav>
           <nav className="refined-footer-column" aria-label="Serviços">
             <h2>Serviços</h2>
@@ -81,11 +78,8 @@ export function Footer() {
             <p className="refined-footer-contact-note">
               <Icon name="check" size={18} /> Atendimento por marcação
             </p>
-            <a className="refined-footer-contact-cta" href="#/contactos">
-              Contacte-nos <Icon size={18} />
-            </a>
-            <a className="refined-footer-proposal" href="#/solicitar">
-              Pedir uma proposta
+            <a className="refined-footer-contact-cta" href="#/solicitar">
+              Solicitar serviço <Icon size={18} />
             </a>
           </div>
         </div>

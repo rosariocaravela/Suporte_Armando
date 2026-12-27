@@ -239,7 +239,7 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
           {submitting ? "A registar pedido…" : contact ? "Enviar mensagem" : "Enviar solicitação"}
           <Icon size={18} />
         </button>
-        <small className="required-note">* Campos obrigatórios · Registo guardado em MySQL</small>
+        <small className="required-note">* Campos obrigatórios</small>
       </form>
 
       <dialog

@@ -278,7 +278,7 @@ export function WorkspacePage() {
 
           {!isAdmin && (
             <a href="#/solicitar" className="sidebar-cta-link">
-              + Novo pedido
+              Solicitar serviço
             </a>
           )}
 
@@ -321,7 +321,7 @@ export function WorkspacePage() {
                 className="button button-secondary"
                 onClick={() => {
                   logout();
-                  window.location.hash = "/entrar";
+                  window.location.hash = "/";
                 }}
               >
                 Terminar sessão
@@ -354,7 +354,8 @@ export function WorkspacePage() {
             <div className="workspace-profile">
               <h2>Dados da sua conta</h2>
               <p>
-                Atualize o seu nome ou telefone de contacto. As alterações ficam guardadas em MySQL.
+                Atualize o seu nome ou telefone de contacto. As alterações ficam guardadas na sua
+                conta.
               </p>
               <form className="profile-form" onSubmit={handleSaveProfile}>
                 <label>
@@ -394,8 +395,8 @@ export function WorkspacePage() {
               <header>
                 <h2>Tabela de preços & catálogo</h2>
                 <p>
-                  Gerida diretamente em MySQL. Altere valores ou visibilidade pública e clique em
-                  Guardar para atualizar o site e os orçamentos rápidos.
+                  Altere valores ou visibilidade pública e clique em Guardar para atualizar o site e
+                  os orçamentos rápidos.
                 </p>
               </header>
 
@@ -541,7 +542,7 @@ export function WorkspacePage() {
                       <p>Nenhum pedido encontrado.</p>
                       {!isAdmin && (
                         <a href="#/solicitar" className="text-link">
-                          Criar novo pedido →
+                          Solicitar serviço →
                         </a>
                       )}
                     </div>

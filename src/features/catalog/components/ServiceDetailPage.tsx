@@ -61,7 +61,7 @@ export function ServiceDetailPage({ id }: { id: string }) {
             projeto.
           </p>
           <span className="detail-category">{categoryLabel(service.category)}</span>
-          <LinkButton to={`solicitar?servico=${service.id}`}>Solicitar este serviço</LinkButton>
+          <LinkButton to={`solicitar?servico=${service.id}`}>Solicitar serviço</LinkButton>
           <small>Sem preços fechados ou compromissos automáticos.</small>
         </aside>
       </section>

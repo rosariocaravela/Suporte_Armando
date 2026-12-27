@@ -16,7 +16,7 @@ O detalhe da árvore, das responsabilidades e do fluxo está em [`docs/architect
 ## Funcionalidades Principais
 
 1. **Catálogo & Preços Dinâmicos (MySQL):** Serviços, projetos do portfólio e tabela de preços carregados diretamente da base de dados.
-2. **Autenticação Real (JWT + bcrypt):** Registo de clientes com confirmação de email, início de sessão e associação de pedidos anteriores apenas após confirmação do endereço.
+2. **Autenticação:** O modo atual mantém JWT + bcrypt. Está preparada uma migração gradual para Supabase Auth, conservando os perfis, papéis, IDs e relações de pedidos no MySQL.
 3. **Pedidos de Serviço com Anexos:** Submissão de pedidos e contactos com upload de ficheiros (`PDF`, `JPG`, `PNG` até 5 MB) guardados em `uploads/`.
 4. **Área do Cliente & Painel Administrativo:**
    - Acompanhamento visual por etapas (`Registado` → `Em análise` → `Proposta` → `Aprovado` → `Concluído`)
@@ -60,3 +60,15 @@ npm start
 Em produção, `JWT_SECRET` é obrigatório. `CORS_ORIGIN` aceita uma lista de origens separadas por vírgula. Migrations são aplicadas apenas através dos comandos explícitos `npm run db:init` ou `npm run db:migrate`, nunca no arranque normal do servidor.
 
 O registo exige confirmação por email. Configure `SMTP_HOST`, `SMTP_PORT` e `SMTP_FROM` (e credenciais, se necessárias); `APP_BASE_URL` deve apontar para o endereço público do frontend. Em desenvolvimento, sem SMTP, o link é apresentado nos logs da API. Para bases de dados existentes, faça backup e execute `npm run db:migrate` antes de iniciar a API; a migration de confirmação preserva as contas existentes como já verificadas.
+
+## Migração gradual para Supabase Auth
+
+O provider permanece `legacy` por padrão. Para preparar um ambiente de staging, configure no `.env` `AUTH_PROVIDER=supabase`, `VITE_AUTH_PROVIDER=supabase`, as URLs e chaves correspondentes do mesmo projeto e `SUPABASE_IMPORT_TARGET=staging`. A chave secreta Supabase é apenas do backend; no frontend use a chave publishable. Configure `SUPABASE_EXPECTED_PROJECT_REF` e `SUPABASE_PRODUCTION_PROJECT_REF` com as referências distintas dos projetos. Configure o template **Confirm sign up** do Supabase para apresentar `{{ .Token }}` e defina a validade dos códigos para cinco minutos. O Supabase aplica limites nativos de envio e verificação por utilizador/IP; reveja os limites de `/auth/v1/verify` no Dashboard antes de produção. SMS não está ativo sem fornecedor configurado.
+
+Antes de importar contas, aplique e valide as migrations necessárias num staging com backup restaurável. O importador de hashes tem simulação por padrão:
+
+```bash
+npm run auth:import:supabase
+```
+
+O comando exige `SUPABASE_EXPECTED_PROJECT_REF` e compara-o com o projeto no URL. A simulação não cria identidades nem escreve vínculos. A execução efetiva exige explicitamente `npm run auth:import:supabase -- --apply --confirm-staging-import`, só aceita `SUPABASE_IMPORT_TARGET=staging`, rejeita conflitos e hashes incompatíveis e preserva os hashes e registos MySQL. Não execute a importação contra produção nem antes de validar a compatibilidade bcrypt num projeto de staging.

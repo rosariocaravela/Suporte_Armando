@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApplicationDemo } from "./features/demos/components/Applications";
 import { AuthPage } from "./features/auth/components/AuthPage";
 import { VerifyEmailPage } from "./features/auth/components/VerifyEmailPage";
+import { PasswordResetPage } from "./features/auth/components/PasswordResetPage";
 import { ContactRequestPage } from "./features/requests/components/ContactRequestPage";
 import { PortfolioPage } from "./features/catalog/components/PortfolioPage";
 import { PricesPage } from "./features/catalog/components/PricesPage";
@@ -38,17 +39,23 @@ const routeTitles: Record<string, string> = {
   entrar: "Entrar",
   cadastro: "Criar conta",
   "verificar-email": "Confirmar email",
+  "recuperar-palavra-passe": "Recuperar palavra-passe",
+  "redefinir-palavra-passe": "Definir palavra-passe",
   conta: "Minha área",
 };
 
+const scrollRevealSelector =
+  "section, article, .page-intro, [class*='-card'], .maintenance-example, .mission-grid > div, .pricing-notice, .pricing-custom, .support-modes, .workspace-stats > div";
+
 function Site() {
-  const { projects } = useApp();
+  const { projects, user, authReady } = useApp();
   const [location, setLocation] = useState(window.location.hash.slice(2));
   const [menu, setMenu] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
   const [path, query = ""] = location.split("?");
   const [route, id] = path.split("/");
   const mainRef = useRef<HTMLElement>(null);
+  const isWorkspaceRoute = route === "proposta" || route === "conta" || route === "administrador";
 
   useEffect(() => {
     const onHash = () => {
@@ -66,6 +73,69 @@ function Site() {
     const label = routeTitles[route] || "Soluções à sua medida";
     document.title = `${label} — Suporte-Trabalhos`;
   }, [route]);
+
+  useEffect(() => {
+    if (isWorkspaceRoute && authReady && !user) {
+      window.location.hash = "/";
+    }
+  }, [authReady, isWorkspaceRoute, user]);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (
+      route === "" ||
+      !main ||
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    main.classList.add("has-scroll-reveal");
+    const observedTargets = new WeakSet<HTMLElement>();
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle("is-visible", entry.isIntersecting);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -32px 0px" },
+    );
+    const mutationObserver = new MutationObserver((records) => {
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (!(node instanceof HTMLElement)) return;
+          if (node.parentElement === main) observeTarget(node);
+          observeDescendants(node);
+        });
+      });
+    });
+
+    function observeTarget(element: HTMLElement) {
+      if (observedTargets.has(element)) return;
+      observedTargets.add(element);
+      element.classList.add("scroll-reveal");
+      intersectionObserver.observe(element);
+    }
+
+    function observeDescendants(element: HTMLElement) {
+      if (element.matches(scrollRevealSelector)) observeTarget(element);
+      element.querySelectorAll<HTMLElement>(scrollRevealSelector).forEach(observeTarget);
+    }
+
+    Array.from(main.children).forEach((child) => {
+      if (!(child instanceof HTMLElement)) return;
+      observeTarget(child);
+      observeDescendants(child);
+    });
+    mutationObserver.observe(main, { childList: true, subtree: true });
+
+    return () => {
+      mutationObserver.disconnect();
+      intersectionObserver.disconnect();
+      main.classList.remove("has-scroll-reveal");
+    };
+  }, [id, query, route]);
 
   const active =
     route === "servico"
@@ -115,10 +185,12 @@ function Site() {
           <AboutPage />
         ) : route === "contactos" ? (
           <ContactRequestPage />
-        ) : route === "entrar" || route === "cadastro" ? (
+        ) : route === "entrar" || route === "cadastro" || route === "recuperar-palavra-passe" ? (
           <AuthPage key={route} />
         ) : route === "verificar-email" ? (
           <VerifyEmailPage key={query} query={query} />
+        ) : route === "redefinir-palavra-passe" ? (
+          <PasswordResetPage />
         ) : route === "proposta" || route === "conta" || route === "administrador" ? (
           <WorkspacePage />
         ) : route === "solicitar" ? (

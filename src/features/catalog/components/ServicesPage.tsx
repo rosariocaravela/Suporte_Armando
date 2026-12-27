@@ -103,7 +103,7 @@ export function ServicesPage({ query }: { query: string }) {
               procura.
             </p>
             <a href="#/solicitar" className="button button-primary">
-              Solicitar solução personalizada <Icon size={17} />
+              Solicitar serviço <Icon size={17} />
             </a>
           </div>
         ) : (

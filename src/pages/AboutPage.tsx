@@ -5,19 +5,21 @@ function Team() {
   const members = [
     {
       name: "Armando Silva",
-      role: "Fundador e desenvolvimento",
-      area: "DA IDEIA À APLICAÇÃO",
+      role: "Fundador · Desenvolvimento digital",
+      area: "DESENVOLVIMENTO DIGITAL",
       description:
-        "Análise de necessidades, arquitetura TypeScript + MySQL e criação de experiências digitais simples de utilizar.",
+        "Desenvolvimento de soluções digitais práticas, pensadas para as necessidades de pessoas e pequenos negócios.",
+      imageAlt: "Imagem ilustrativa de um profissional de desenvolvimento digital.",
       side: "left",
       icon: "code" as const,
     },
     {
-      name: "Equipa Técnica",
-      role: "Responsável técnico",
-      area: "CUIDAR DA SUA TECNOLOGIA",
+      name: "Equipa técnica",
+      role: "Assistência e suporte informático",
+      area: "ASSISTÊNCIA INFORMÁTICA",
       description:
-        "Diagnóstico, manutenção e orientação informática, com atenção ao equipamento e a quem o utiliza.",
+        "Diagnóstico, manutenção e apoio informático, com explicações claras em cada etapa.",
+      imageAlt: "Imagem ilustrativa de um profissional de assistência informática.",
       side: "right",
       icon: "tool" as const,
     },
@@ -35,10 +37,10 @@ function Team() {
             <div className={`team-portrait portrait-${member.side}`}>
               <img
                 src="/images/team-portraits.png"
-                alt={`Ilustração da área de ${member.side === "left" ? "desenvolvimento" : "assistência técnica"}`}
+                alt={member.imageAlt}
                 loading="lazy"
               />
-              <span className="portrait-disclaimer">Retrato ilustrativo</span>
+              <span className="portrait-disclaimer">Imagem ilustrativa</span>
             </div>
             <div className="team-card-content">
               <div className="eyebrow">{member.area}</div>
@@ -52,9 +54,6 @@ function Team() {
           </article>
         ))}
       </div>
-      <p className="team-photo-note">
-        Pessoas em primeiro lugar. Acompanhamento próximo em cada fase do projeto ou intervenção.
-      </p>
     </section>
   );
 }

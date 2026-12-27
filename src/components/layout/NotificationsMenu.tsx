@@ -33,7 +33,7 @@ export function NotificationsMenu() {
             <header>
               <div>
                 <strong>As suas notificações</strong>
-                <small>{user ? "Sincronizado com MySQL" : "Inicie sessão para acompanhar"}</small>
+                <small>{user ? "Atualizações sincronizadas" : "Inicie sessão para acompanhar"}</small>
               </div>
               <button type="button" aria-label="Fechar notificações" onClick={() => setOpen(false)}>
                 ×

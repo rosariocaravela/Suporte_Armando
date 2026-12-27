@@ -1,17 +1,31 @@
 import { useState, type FormEvent } from "react";
-import { useApp } from "../../../context/AppContext";
 import { Icon } from "../../../components/shared/Icons";
+import { useApp } from "../../../context/AppContext";
+import { authProvider } from "../../../config/auth";
+import { normalizePhoneNumber } from "@shared/phone";
 import { authService } from "../services/authService";
 
+type AuthMode = "login" | "register" | "recovery";
+
+function readError(error: unknown): string {
+  return error instanceof Error ? error.message : "Não foi possível concluir a operação.";
+}
+
 export function AuthPage() {
-  const { login, register } = useApp();
-  const [mode, setMode] = useState<"login" | "register">(
-    window.location.hash.includes("cadastro") ? "register" : "login",
+  const { login, register, resendSignupOtp, requestPasswordRecovery } = useApp();
+  const [mode, setMode] = useState<AuthMode>(
+    window.location.hash.includes("cadastro")
+      ? "register"
+      : window.location.hash.includes("recuperar-palavra-passe")
+        ? "recovery"
+        : "login",
   );
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [resending, setResending] = useState(false);
@@ -24,19 +38,46 @@ export function AuthPage() {
     setSubmitting(true);
     try {
       if (mode === "register") {
-        await register({ name, email, phone, password });
+        const normalizedPhone = normalizePhoneNumber(phone);
+        if (!normalizedPhone) throw new Error("Indique um número de telefone válido.");
+        if (password !== confirmPassword) {
+          throw new Error("As palavras-passe não coincidem.");
+        }
+        const otpRequired = await register({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: normalizedPhone,
+          password,
+        });
         setPassword("");
+        setConfirmPassword("");
+        if (otpRequired) {
+          sessionStorage.setItem("st_pending_verification_email", email.trim().toLowerCase());
+          sessionStorage.setItem("st_signup_otp_sent_at", String(Date.now()));
+          window.location.hash = "/verificar-email";
+          return;
+        }
         setMode("login");
         setNotice(
-          "Conta criada. Enviámos um link de confirmação para o seu email. Confirme-o antes de iniciar sessão.",
+          authProvider === "supabase"
+            ? "Se o endereço puder ser registado, receberá as instruções de confirmação."
+            : "Conta criada. Enviámos um link de confirmação para o seu email. Confirme-o antes de iniciar sessão.",
         );
         return;
-      } else {
-        await login(email, password);
       }
+
+      if (mode === "recovery") {
+        await requestPasswordRecovery(email);
+        setNotice(
+          "Se existir uma conta associada a este endereço, receberá instruções para recuperar a palavra-passe.",
+        );
+        return;
+      }
+
+      await login(email, password);
       window.location.hash = "/conta";
-    } catch (err) {
-      setError((err as Error).message);
+    } catch (submitError) {
+      setError(readError(submitError));
     } finally {
       setSubmitting(false);
     }
@@ -47,13 +88,29 @@ export function AuthPage() {
     setNotice("");
     setResending(true);
     try {
-      const result = await authService.resendVerification(email);
-      setNotice(result.message);
-    } catch (err) {
-      setError((err as Error).message);
+      if (authProvider === "supabase") {
+        const normalizedEmail = email.trim().toLowerCase();
+        await resendSignupOtp(normalizedEmail);
+        sessionStorage.setItem("st_pending_verification_email", normalizedEmail);
+        sessionStorage.setItem("st_signup_otp_sent_at", String(Date.now()));
+        window.location.hash = "/verificar-email";
+      } else {
+        const result = await authService.resendVerification(email);
+        setNotice(result.message);
+      }
+    } catch (resendError) {
+      setError(readError(resendError));
     } finally {
       setResending(false);
     }
+  }
+
+  function changeMode(nextMode: AuthMode) {
+    setMode(nextMode);
+    setError("");
+    setNotice("");
+    setPassword("");
+    setConfirmPassword("");
   }
 
   return (
@@ -72,7 +129,7 @@ export function AuthPage() {
         <ul>
           <li>Histórico completo de pedidos e estados</li>
           <li>Mensagens organizadas por serviço e anexos</li>
-          <li>Propostas transparentes guardadas em MySQL</li>
+          <li>Propostas transparentes guardadas na sua área de cliente</li>
         </ul>
         <div className="account-demo-note">
           <strong>Confirmação de email</strong>
@@ -84,36 +141,42 @@ export function AuthPage() {
       </div>
 
       <form className="access-card" onSubmit={handleSubmit}>
-        <div className="access-modes">
-          <button
-            type="button"
-            className={mode === "login" ? "selected" : ""}
-            onClick={() => {
-              setMode("login");
-              setError("");
-              setNotice("");
-            }}
-          >
-            Entrar
-          </button>
-          <button
-            type="button"
-            className={mode === "register" ? "selected" : ""}
-            onClick={() => {
-              setMode("register");
-              setError("");
-              setNotice("");
-            }}
-          >
-            Criar conta
-          </button>
-        </div>
+        {mode !== "recovery" && (
+          <div className="access-modes">
+            <button
+              type="button"
+              className={mode === "login" ? "selected" : ""}
+              onClick={() => changeMode("login")}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              className={mode === "register" ? "selected" : ""}
+              onClick={() => changeMode("register")}
+            >
+              Criar conta
+            </button>
+          </div>
+        )}
 
-        <h2>{mode === "register" ? "Criar a sua conta." : "Que bom ter consigo."}</h2>
+        <h2>
+          {mode === "register"
+            ? "Criar a sua conta."
+            : mode === "recovery"
+              ? "Recuperar acesso."
+              : "Que bom ter consigo."}
+        </h2>
         <p>
           {mode === "register"
-            ? "Depois de criar a conta, enviaremos um link para confirmar o seu email."
-            : "Entre com o seu email e palavra-passe para aceder aos seus pedidos e mensagens."}
+            ? authProvider === "supabase"
+              ? "Receberá um código de seis dígitos para confirmar o seu endereço de email."
+              : "Receberá um link para confirmar o seu endereço de email."
+            : mode === "recovery"
+              ? authProvider === "supabase"
+                ? "Indique o email da conta e enviaremos instruções para definir uma nova palavra-passe."
+                : "A recuperação segura ficará disponível quando Supabase Auth for ativado."
+              : "Entre com o seu email e palavra-passe para aceder aos seus pedidos e mensagens."}
         </p>
 
         {mode === "register" && (
@@ -125,60 +188,113 @@ export function AuthPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex.: João Pereira"
                 maxLength={120}
+                minLength={2}
+                autoComplete="name"
                 required
               />
             </label>
             <label>
-              Telefone (opcional)
+              Telefone
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+351 912 000 000"
-                maxLength={32}
+                placeholder="Ex.: 84 123 4567"
+                maxLength={24}
+                autoComplete="tel"
+                required
               />
             </label>
           </div>
         )}
 
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="nome@exemplo.pt"
-            required
-            autoComplete="email"
-          />
-        </label>
+        {(mode !== "recovery" || authProvider === "supabase") && (
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nome@exemplo.pt"
+              required
+              autoComplete="email"
+            />
+          </label>
+        )}
 
-        <label>
-          Palavra-passe
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={mode === "register" ? "Mínimo 6 caracteres" : "A sua palavra-passe"}
-            minLength={mode === "register" ? 6 : 1}
-            required
-            autoComplete={mode === "register" ? "new-password" : "current-password"}
-          />
-        </label>
+        {mode !== "recovery" && (
+          <label>
+            Palavra-passe
+            <div className="password-field">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === "register" ? "Mínimo de 8 caracteres" : "A sua palavra-passe"}
+                minLength={mode === "register" ? 8 : 1}
+                required
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+                aria-pressed={showPassword}
+              >
+                <Icon name={showPassword ? "eyeOff" : "eye"} size={19} />
+              </button>
+            </div>
+          </label>
+        )}
+
+        {mode === "register" && (
+          <label>
+            Confirmar palavra-passe
+            <input
+              type={showPassword ? "text" : "password"}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Repita a palavra-passe"
+              minLength={8}
+              required
+              autoComplete="new-password"
+            />
+          </label>
+        )}
+
+        {mode === "login" && (
+          <a className="access-back access-recovery-link" href="#/recuperar-palavra-passe">
+            Esqueci-me da palavra-passe
+          </a>
+        )}
+        {mode === "recovery" && (
+          <button
+            type="button"
+            className="access-back access-recovery-link"
+            onClick={() => changeMode("login")}
+          >
+            Voltar ao início de sessão
+          </button>
+        )}
 
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
-        {error.toLocaleLowerCase().includes("confirme") && (
+        {error.toLowerCase().includes("confirme") && (
           <button
             className="button button-secondary"
             type="button"
             onClick={resendVerification}
             disabled={resending || !email}
           >
-            {resending ? "A enviar…" : "Reenviar link de confirmação"}
+            {resending
+              ? "A enviar…"
+              : authProvider === "supabase"
+                ? "Reenviar código de confirmação"
+                : "Reenviar link de confirmação"}
           </button>
         )}
         {notice && (
@@ -187,14 +303,18 @@ export function AuthPage() {
           </p>
         )}
 
-        <button className="button button-primary" type="submit" disabled={submitting}>
-          {submitting
-            ? "A processar…"
-            : mode === "register"
-              ? "Criar conta"
-              : "Entrar na plataforma"}
-          <Icon size={17} />
-        </button>
+        {(mode !== "recovery" || authProvider === "supabase") && (
+          <button className="button button-primary" type="submit" disabled={submitting}>
+            {submitting
+              ? "A processar…"
+              : mode === "register"
+                ? "Criar conta"
+                : mode === "recovery"
+                  ? "Enviar instruções"
+                  : "Entrar na plataforma"}
+            <Icon size={17} />
+          </button>
+        )}
       </form>
     </section>
   );

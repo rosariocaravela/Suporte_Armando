@@ -186,6 +186,70 @@
   line-height: 1.9;
   margin-block: 20px 30px;
 }
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.access-card .password-field input {
+  padding-right: 82px;
+}
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  color: #315d78;
+  font-size: 11px;
+  font-weight: 600;
+}
+.access-recovery-link {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.otp-card .otp-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 23px;
+}
+.access-card .otp-inputs input {
+  min-height: 54px;
+  padding: 8px;
+  border-color: #cbd9e5;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0b1f3a;
+}
+.access-card .otp-inputs input:focus {
+  border-color: #2563eb;
+  outline: 3px solid rgb(37 99 235 / 13%);
+}
+.otp-card .otp-countdown {
+  margin: 13px 0 0;
+  font-size: 11px;
+  color: #64748b;
+}
+.otp-card > .button {
+  margin-top: 18px;
+}
+.otp-resend {
+  display: block;
+  margin: 16px auto 0;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+}
+.otp-resend:disabled {
+  color: #94a3b8;
+}
+.otp-card > .access-recovery-link {
+  display: flex;
+  justify-content: center;
+  margin: 18px auto 0;
+}
 .workspace-page {
   background: #f5f8f6;
   padding-block: 40px 65px;

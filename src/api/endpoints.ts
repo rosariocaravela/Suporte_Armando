@@ -4,6 +4,7 @@ export const API_ENDPOINTS = {
     register: "/api/auth/register",
     resendVerification: "/api/auth/resend-verification",
     verifyEmail: "/api/auth/verify-email",
+    syncProfile: "/api/auth/profile/sync",
     me: "/api/auth/me",
   },
   catalog: {

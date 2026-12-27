@@ -23,6 +23,11 @@ export const authService = {
       method: "POST",
       body: JSON.stringify({ token }),
     }),
+  syncProfile: () =>
+    apiFetch<{ user: UserProfile }>(API_ENDPOINTS.auth.syncProfile, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
   me: () => apiFetch<{ user: UserProfile }>(API_ENDPOINTS.auth.me),
   updateProfile: (payload: { name: string; phone?: string | null }) =>
     apiFetch<{ user: UserProfile }>(API_ENDPOINTS.auth.me, {

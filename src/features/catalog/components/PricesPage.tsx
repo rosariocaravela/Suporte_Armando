@@ -62,9 +62,9 @@ export function PricesPage() {
                         <a
                           href={`#/solicitar?assunto=${encodeURIComponent(item.name)}`}
                           className="price-row-cta"
-                          title={`Solicitar ${item.name}`}
+                          title={`Solicitar serviço: ${item.name}`}
                         >
-                          Pedir →
+                          Solicitar serviço →
                         </a>
                       </div>
                     </div>
@@ -84,7 +84,7 @@ export function PricesPage() {
               avaliadas de acordo com o âmbito real.
             </p>
           </div>
-          <LinkButton to="solicitar">Pedir orçamento</LinkButton>
+          <LinkButton to="solicitar">Solicitar serviço</LinkButton>
         </div>
       </section>
     </>

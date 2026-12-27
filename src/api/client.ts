@@ -1,4 +1,6 @@
 import { API_ENDPOINTS } from "./endpoints";
+import { authProvider } from "../config/auth";
+import { getSupabaseClient } from "../lib/supabase";
 
 const TOKEN_KEY = "st_auth_token";
 
@@ -21,8 +23,16 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
+export async function getAuthAccessToken(): Promise<string | null> {
+  if (authProvider === "legacy") return getStoredToken();
+
+  const { data, error } = await getSupabaseClient().auth.getSession();
+  if (error) throw error;
+  return data.session?.access_token || null;
+}
+
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const token = getStoredToken();
+  const token = await getAuthAccessToken();
   const headers = new Headers(options.headers);
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
@@ -45,7 +55,7 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
 }
 
 export async function getRequestAttachment(requestId: number): Promise<Blob> {
-  const token = getStoredToken();
+  const token = await getAuthAccessToken();
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 

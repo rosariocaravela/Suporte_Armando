@@ -12,7 +12,7 @@ type LoginResult =
   | { kind: "unverified" }
   | { kind: "authenticated"; result: AuthResponse };
 
-function toUserProfile(row: Record<string, unknown>): UserProfile {
+export function toUserProfile(row: Record<string, unknown>): UserProfile {
   return {
     id: Number(row.id),
     name: String(row.name),

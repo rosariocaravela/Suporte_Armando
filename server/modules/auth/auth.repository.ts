@@ -22,6 +22,22 @@ export async function addUser(
   return result.insertId;
 }
 
+export async function addSupabaseUser(
+  name: string,
+  email: string,
+  phone: string | null,
+): Promise<number> {
+  const [result] = await pool.query<ResultSetHeader>(
+    "INSERT INTO users (name, email, phone, password_hash, role, email_verified) VALUES (?, ?, ?, NULL, 'client', 1)",
+    [name, email, phone],
+  );
+  return result.insertId;
+}
+
+export async function markEmailVerified(userId: number): Promise<void> {
+  await pool.query("UPDATE users SET email_verified = 1 WHERE id = ?", [userId]);
+}
+
 export async function saveVerificationToken(
   userId: number,
   tokenHash: string,

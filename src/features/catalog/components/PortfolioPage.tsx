@@ -11,7 +11,7 @@ export function PortfolioPage() {
     <>
       <PageIntro eyebrow="PORTFÓLIO" title="Encontre a próxima ferramenta do seu negócio.">
         Aplicações para pequenos negócios e exemplos de assistência informática. Conheça as duas
-        áreas ou experimente uma aplicação ligada à base de dados MySQL.
+        áreas ou experimente uma aplicação com dados de demonstração.
       </PageIntro>
 
       <section className="container listing-section">
@@ -40,8 +40,8 @@ export function PortfolioPage() {
         {(filter === "Todos" || filter === "Manutenção") && <MaintenanceExamples />}
 
         <p className="scope-note">
-          As aplicações de portfólio permitem testar vendas, agenda e encomendas com persistência em
-          MySQL para validar o fluxo antes do desenvolvimento à medida.
+          As aplicações de portfólio permitem testar vendas, agenda e encomendas com dados de
+          demonstração para validar o fluxo antes do desenvolvimento à medida.
         </p>
       </section>
       <CTA />

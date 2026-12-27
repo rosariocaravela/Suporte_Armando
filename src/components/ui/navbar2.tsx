@@ -40,16 +40,20 @@ type MegaMenu = {
   featureTitle: string;
   featureDescription: string;
   featureHref: string;
+  featureAction?: string;
+  featureIcon?: LucideIcon;
   columns: [MegaColumn, MegaColumn];
 };
 
 const MEGA_MENUS: Record<string, MegaMenu> = {
-  Soluções: {
-    title: "Soluções",
+  Serviços: {
+    title: "Serviços",
     description: "Tecnologia próxima e prática para resolver os desafios do seu negócio.",
-    featureTitle: "Acompanhamento próximo",
-    featureDescription: "Uma equipa consigo, da primeira conversa à entrega.",
-    featureHref: "#/contactos",
+    featureTitle: "Sobre nós",
+    featureDescription: "Conheça a equipa, os nossos valores e como trabalhamos consigo.",
+    featureHref: "#/sobre",
+    featureAction: "Conheça a equipa",
+    featureIcon: UserRound,
     columns: [
       {
         eyebrow: "ÁREAS DE SERVIÇO",
@@ -84,16 +88,10 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
             icon: Monitor,
           },
           {
-            label: "Pedir orçamento",
+            label: "Solicitar serviço",
             description: "Conte-nos o que precisa.",
             href: "#/solicitar",
             icon: ArrowUpRight,
-          },
-          {
-            label: "Falar connosco",
-            description: "Esclareça as suas dúvidas com a equipa.",
-            href: "#/contactos",
-            icon: LifeBuoy,
           },
         ],
       },
@@ -146,7 +144,7 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
             icon: UserRound,
           },
           {
-            label: "Propor um projecto",
+            label: "Solicitar serviço",
             description: "Vamos conversar sobre a sua ideia.",
             href: "#/solicitar",
             icon: ArrowUpRight,
@@ -189,7 +187,7 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
         eyebrow: "PRÓXIMOS PASSOS",
         links: [
           {
-            label: "Pedir orçamento",
+            label: "Solicitar serviço",
             description: "Receba uma proposta para a sua necessidade.",
             href: "#/solicitar",
             icon: ArrowUpRight,
@@ -200,12 +198,6 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
             href: "#/sobre",
             icon: UserRound,
           },
-          {
-            label: "Falar com a equipa",
-            description: "Estamos disponíveis para ajudar.",
-            href: "#/contactos",
-            icon: LifeBuoy,
-          },
         ],
       },
     ],
@@ -214,7 +206,7 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
 
 const NAV_ITEMS = [
   { label: "Início", routeKey: "", href: "#/", hasMenu: false },
-  { label: "Soluções", routeKey: "servicos", hasMenu: true },
+  { label: "Serviços", routeKey: "servicos", hasMenu: true },
   { label: "Portfólio", routeKey: "portfolio", hasMenu: true },
   { label: "Preços", routeKey: "precos", hasMenu: true },
   { label: "Sobre nós", routeKey: "sobre", href: "#/sobre", hasMenu: false },
@@ -241,6 +233,7 @@ export default function Navbar2({
     setMenu?.(resolved);
   };
   const activeMenu = openMenu ? MEGA_MENUS[openMenu] : null;
+  const FeatureIcon = activeMenu?.featureIcon ?? LifeBuoy;
   const accountLabel = user ? (user.role === "admin" ? "Painel Admin" : "Minha área") : "Entrar";
 
   const closeAll = () => {
@@ -353,19 +346,19 @@ export default function Navbar2({
 
           <div className="nav-actions">
             <div className="nav-desktop-tools">
-              <NotificationsMenu />
+              {user && <NotificationsMenu />}
             </div>
 
             <a className="nav-login" href={user ? "#/conta" : "#/entrar"} onClick={closeAll}>
               {accountLabel}
             </a>
             <a className="nav-cta" href="#/solicitar" onClick={closeAll}>
-              Falar com especialista
+              Solicitar serviço
               <ArrowUpRight size={15} aria-hidden="true" />
             </a>
 
             <div className="nav-mobile-actions">
-              <NotificationsMenu />
+              {user && <NotificationsMenu />}
               <button
                 type="button"
                 className="mobile-menu-toggle"
@@ -398,12 +391,13 @@ export default function Navbar2({
               </div>
               <a href={activeMenu.featureHref} className="mega-feature" onClick={closeAll}>
                 <span className="mega-feature-icon">
-                  <LifeBuoy size={18} aria-hidden="true" />
+                  <FeatureIcon size={18} aria-hidden="true" />
                 </span>
                 <strong>{activeMenu.featureTitle}</strong>
                 <span>{activeMenu.featureDescription}</span>
                 <span className="mega-feature-action">
-                  Saber mais <ArrowRight size={14} aria-hidden="true" />
+                  {activeMenu.featureAction ?? "Saber mais"}{" "}
+                  <ArrowRight size={14} aria-hidden="true" />
                 </span>
               </a>
             </section>
@@ -482,7 +476,7 @@ export default function Navbar2({
                 {accountLabel}
               </a>
               <a href="#/solicitar" onClick={closeAll}>
-                Falar com especialista <ArrowUpRight size={15} aria-hidden="true" />
+                Solicitar serviço <ArrowUpRight size={15} aria-hidden="true" />
               </a>
             </div>
           </motion.div>

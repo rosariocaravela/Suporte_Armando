@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type {
   NotificationItem,
   PortfolioProject,
@@ -8,8 +16,11 @@ import type {
   ServiceRequestItem,
   UserProfile,
 } from "@shared/types";
-import { getStoredToken, setStoredToken } from "../api/client";
+import { authProvider } from "../config/auth";
+import { getAuthAccessToken, getStoredToken, setStoredToken } from "../api/client";
+import { getSupabaseClient } from "../lib/supabase";
 import { authService } from "../features/auth/services/authService";
+import { authErrorMessage } from "../features/auth/services/authErrors";
 import { catalogService } from "../features/catalog/services/catalogService";
 import { notificationsService } from "../features/notifications/services/notificationsService";
 import { requestsService } from "../features/requests/services/requestsService";
@@ -31,6 +42,7 @@ interface AppContextValue {
   requests: ServiceRequestItem[];
   notifications: NotificationItem[];
   toasts: ToastMessage[];
+  passwordRecoveryReady: boolean;
   showToast: (text: string, type?: ToastMessage["type"]) => void;
   dismissToast: (id: number) => void;
   login: (email: string, password: string) => Promise<UserProfile>;
@@ -39,8 +51,12 @@ interface AppContextValue {
     email: string;
     phone?: string;
     password: string;
-  }) => Promise<void>;
-  logout: () => void;
+  }) => Promise<boolean>;
+  verifySignupOtp: (email: string, token: string) => Promise<UserProfile>;
+  resendSignupOtp: (email: string) => Promise<void>;
+  requestPasswordRecovery: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
+  logout: () => Promise<void>;
   updateProfile: (name: string, phone?: string | null) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
   refreshCatalog: (includeInternal?: boolean) => Promise<void>;
@@ -91,6 +107,7 @@ export const useApp = () => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [passwordRecoveryReady, setPasswordRecoveryReady] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
@@ -100,6 +117,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<ServiceRequestItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const profileSyncPromise = useRef<Promise<UserProfile> | null>(null);
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -132,7 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshWorkspace = useCallback(async () => {
-    if (!getStoredToken()) {
+    if (!(await getAuthAccessToken())) {
       setRequests([]);
       setNotifications([]);
       return;
@@ -152,32 +170,133 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const loadSupabaseProfile = useCallback(async () => {
+    if (profileSyncPromise.current) return profileSyncPromise.current;
+
+    const request = (async () => {
+      const { user: profile } = await authService.syncProfile();
+      setUser(profile);
+      await refreshWorkspace();
+      return profile;
+    })();
+    profileSyncPromise.current = request;
+    void request.then(
+      () => {
+        if (profileSyncPromise.current === request) profileSyncPromise.current = null;
+      },
+      () => {
+        if (profileSyncPromise.current === request) profileSyncPromise.current = null;
+      },
+    );
+    return request;
+  }, [refreshWorkspace]);
+
   useEffect(() => {
     refreshCatalog(user?.role === "admin");
   }, [refreshCatalog, user?.role]);
 
   useEffect(() => {
-    async function restoreSession() {
-      const token = getStoredToken();
-      if (!token) {
-        setAuthReady(true);
+    if (authProvider === "legacy") {
+      async function restoreLegacySession() {
+        const token = getStoredToken();
+        if (!token) {
+          setAuthReady(true);
+          return;
+        }
+        try {
+          const { user: restoredUser } = await authService.me();
+          setUser(restoredUser);
+          await refreshWorkspace();
+        } catch {
+          setStoredToken(null);
+          setUser(null);
+        } finally {
+          setAuthReady(true);
+        }
+      }
+      void restoreLegacySession();
+      return;
+    }
+
+    let active = true;
+    let supabase: ReturnType<typeof getSupabaseClient>;
+    try {
+      supabase = getSupabaseClient();
+    } catch (error) {
+      console.error("Supabase Auth configuration error:", error);
+      showToast(
+        error instanceof Error ? error.message : "A configuração do Supabase está incompleta.",
+        "error",
+      );
+      setAuthReady(true);
+      return;
+    }
+    setStoredToken(null);
+    if (sessionStorage.getItem("st_password_recovery_ready") === "true") {
+      setPasswordRecoveryReady(true);
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        setUser(null);
+        setRequests([]);
+        setNotifications([]);
+        setPasswordRecoveryReady(false);
+        sessionStorage.removeItem("st_password_recovery_ready");
         return;
       }
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecoveryReady(true);
+        sessionStorage.setItem("st_password_recovery_ready", "true");
+        window.location.hash = "/redefinir-palavra-passe";
+        return;
+      }
+      if (event === "SIGNED_IN" && session) {
+        window.setTimeout(() => {
+          if (!active) return;
+          void loadSupabaseProfile().catch((error: unknown) => {
+            console.error("Failed to synchronize Supabase profile:", error);
+            showToast("Não foi possível carregar o perfil da conta.", "error");
+          });
+        }, 0);
+      }
+    });
+
+    async function restoreSupabaseSession() {
       try {
-        const { user: me } = await authService.me();
-        setUser(me);
-        await refreshWorkspace();
-      } catch {
-        setStoredToken(null);
-        setUser(null);
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (data.session) await loadSupabaseProfile();
+      } catch (error) {
+        console.error("Failed to restore Supabase session:", error);
+        showToast("Não foi possível validar a sessão. Tente iniciar sessão novamente.", "error");
       } finally {
-        setAuthReady(true);
+        if (active) setAuthReady(true);
       }
     }
-    restoreSession();
-  }, [refreshWorkspace]);
+
+    void restoreSupabaseSession();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [loadSupabaseProfile, refreshWorkspace, showToast]);
 
   async function login(email: string, password: string): Promise<UserProfile> {
+    if (authProvider === "supabase") {
+      const { data, error } = await getSupabaseClient().auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) throw new Error(authErrorMessage(error));
+      if (!data.session) throw new Error("Não foi possível iniciar a sessão.");
+      const profile = await loadSupabaseProfile();
+      showToast(`Bem-vindo, ${profile.name}.`, "success");
+      return profile;
+    }
+
     const res = await authService.login(email, password);
     setStoredToken(res.token);
     setUser(res.user);
@@ -191,13 +310,84 @@ export function AppProvider({ children }: { children: ReactNode }) {
     email: string;
     phone?: string;
     password: string;
-  }): Promise<void> {
+  }): Promise<boolean> {
+    if (authProvider === "supabase") {
+      const { data, error } = await getSupabaseClient().auth.signUp({
+        email: payload.email.trim().toLowerCase(),
+        password: payload.password,
+        options: {
+          data: {
+            full_name: payload.name.trim(),
+            phone: payload.phone?.trim() || null,
+          },
+        },
+      });
+      if (error) throw new Error(authErrorMessage(error));
+      return Boolean(data.user && data.user.identities?.length !== 0);
+    }
+
     await authService.register(payload);
     showToast("Conta criada. Confirme o seu email para iniciar sessão.", "success");
+    return false;
   }
 
-  function logout() {
-    setStoredToken(null);
+  async function verifySignupOtp(email: string, token: string): Promise<UserProfile> {
+    const { data, error } = await getSupabaseClient().auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token,
+      type: "email",
+    });
+    if (error) throw new Error(authErrorMessage(error));
+    if (!data.session || !data.user?.email_confirmed_at) {
+      throw new Error("Não foi possível confirmar o código. Solicite um novo código.");
+    }
+
+    const profile = await loadSupabaseProfile();
+    showToast(`Bem-vindo, ${profile.name}.`, "success");
+    return profile;
+  }
+
+  async function resendSignupOtp(email: string): Promise<void> {
+    const { error } = await getSupabaseClient().auth.resend({
+      type: "signup",
+      email: email.trim().toLowerCase(),
+    });
+    if (error) throw new Error(authErrorMessage(error));
+  }
+
+  async function requestPasswordRecovery(email: string): Promise<void> {
+    if (authProvider !== "supabase") {
+      throw new Error("A recuperação segura ficará disponível ao ativar Supabase Auth.");
+    }
+    const { error } = await getSupabaseClient().auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      { redirectTo: window.location.origin },
+    );
+    if (error) throw new Error(authErrorMessage(error));
+  }
+
+  async function updatePassword(password: string): Promise<void> {
+    if (authProvider !== "supabase" || !passwordRecoveryReady) {
+      throw new Error(
+        "Abra o link de recuperação enviado ao seu email para definir uma palavra-passe.",
+      );
+    }
+    const { error } = await getSupabaseClient().auth.updateUser({ password });
+    if (error) throw new Error(authErrorMessage(error));
+    setPasswordRecoveryReady(false);
+    sessionStorage.removeItem("st_password_recovery_ready");
+  }
+
+  async function logout(): Promise<void> {
+    if (authProvider === "supabase") {
+      const { error } = await getSupabaseClient().auth.signOut();
+      if (error) {
+        showToast(authErrorMessage(error), "error");
+        return;
+      }
+    } else {
+      setStoredToken(null);
+    }
     setUser(null);
     setRequests([]);
     setNotifications([]);
@@ -284,6 +474,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         authReady,
+        passwordRecoveryReady,
         catalogLoading,
         workspaceLoading,
         services,
@@ -296,6 +487,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dismissToast,
         login,
         register,
+        verifySignupOtp,
+        resendSignupOtp,
+        requestPasswordRecovery,
+        updatePassword,
         logout,
         updateProfile,
         refreshWorkspace,
