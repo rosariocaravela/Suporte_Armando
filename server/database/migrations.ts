@@ -5,7 +5,7 @@ import type { RowDataPacket } from "mysql2";
 import { config } from "../config/env.js";
 
 const LEGACY_SCHEMA_VERSION = "0000-existing-schema";
-const REQUIRED_MIGRATION = "0001_email-verification.sql";
+const REQUIRED_MIGRATION = "0003_public_requests_admin_workflow.sql";
 
 function hasMysqlCode(error: unknown, code: string): boolean {
   return error !== null && typeof error === "object" && "code" in error && error.code === code;
@@ -19,11 +19,15 @@ export async function assertMigrationsApplied(): Promise<void> {
       [REQUIRED_MIGRATION],
     );
     if (rows.length === 0) {
-      throw new Error("Execute npm run db:migrate antes de iniciar a API.");
+      throw new Error(
+        `Execute npm run db:migrate para aplicar ${REQUIRED_MIGRATION} antes de iniciar a API.`,
+      );
     }
   } catch (err) {
     if (hasMysqlCode(err, "ER_NO_SUCH_TABLE")) {
-      throw new Error("Execute npm run db:migrate antes de iniciar a API.");
+      throw new Error(
+        `Execute npm run db:migrate para aplicar ${REQUIRED_MIGRATION} antes de iniciar a API.`,
+      );
     }
     throw err;
   } finally {

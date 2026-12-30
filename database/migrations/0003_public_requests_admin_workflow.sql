@@ -142,7 +142,7 @@ FROM users
 WHERE role = 'client'
 ON DUPLICATE KEY UPDATE
   name = VALUES(name),
-  phone = COALESCE(VALUES(phone), phone);
+  phone = COALESCE(VALUES(phone), clients.phone);
 
 INSERT INTO clients (name, email, phone)
 SELECT MAX(client_name), LOWER(TRIM(client_email)), MAX(client_phone)
@@ -151,7 +151,7 @@ WHERE TRIM(client_email) <> ''
 GROUP BY LOWER(TRIM(client_email))
 ON DUPLICATE KEY UPDATE
   name = VALUES(name),
-  phone = COALESCE(VALUES(phone), phone);
+  phone = COALESCE(VALUES(phone), clients.phone);
 
 UPDATE service_requests AS r
 JOIN clients AS c ON c.email = LOWER(TRIM(r.client_email))

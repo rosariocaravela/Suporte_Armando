@@ -7,7 +7,7 @@ Plataforma de serviços tecnológicos, desenvolvimento de software, análise de 
 - **Frontend:** React 19, TypeScript, Vite e Tailwind CSS v4 (`src/`). O router importa directamente os componentes de cada funcionalidade; os serviços de autenticação, catálogo, pedidos, notificações e demonstrações estão agrupados em `src/features/`.
 - **API:** Express 5 em TypeScript. `server/app.ts` compõe middlewares e módulos; `server/index.ts` verifica o schema e as migrations antes de iniciar.
 - **Módulos do backend:** `server/modules/` separa rotas, controllers, services, repositories e schemas Zod por domínio.
-- **Base de dados:** MySQL via `mysql2/promise`; ligação em `server/database/connection.ts`, schema de bootstrap em `database/schema.sql`, migrations versionadas em `database/migrations/` e seed em `database/seeds/`.
+- **Base de dados:** MySQL via `mysql2/promise`; `DB_NAME` seleciona a base-alvo. `server/database/connection.ts` cria essa base se necessário e aplica o schema de tabelas em `database/schema.sql`; migrations versionadas ficam em `database/migrations/` e o seed em `database/seeds/`.
 - **Contratos partilhados:** `shared/contracts/`, com constantes de domínio em `shared/constants/` e uma entrada compatível em `shared/types.ts`.
 - **Uploads:** anexos ficam em `uploads/` e são servidos pela API apenas após autenticação e verificação de acesso ao pedido; não são servidos por `express.static`.
 
@@ -36,7 +36,7 @@ Quando a tabela `users` está vazia, o seed cria apenas a conta administrativa i
 # 1. Configurar variáveis de ambiente (.env)
 cp .env.example .env
 
-# 2. Definir JWT_SECRET, APP_BASE_URL, SMTP_* e as palavras-passe do seed no .env
+# 2. Definir DB_NAME para a base pretendida; configurar JWT_SECRET, APP_BASE_URL, SMTP_* e a palavra-passe do seed
 
 # 3. Inicializar o schema, migrations e dados de demonstração na base MySQL
 npm run db:init
@@ -56,9 +56,21 @@ npm run build
 npm start
 ```
 
+O comando `db:init` e o arranque da API usam a base definida por `DB_NAME`. Use um nome diferente para staging e produção; o ficheiro `database/schema.sql` contém apenas as definições das tabelas e não seleciona uma base fixa.
+
 Em produção, `JWT_SECRET` é obrigatório. `CORS_ORIGIN` aceita uma lista de origens separadas por vírgula. Migrations são aplicadas apenas através dos comandos explícitos `npm run db:init` ou `npm run db:migrate`, nunca no arranque normal do servidor.
 
 Os clientes não têm registo nem login. O login do painel é exclusivo para administradores autorizados; não existe registo público administrativo.
+
+### Criar o primeiro administrador em staging
+
+O provisionamento é local e não abre registo público. Confirme que `DB_NAME` aponta para uma base terminada em `_staging` e que `AUTH_PROVIDER=supabase`, depois execute:
+
+```bash
+npm run admin:create-profile -- --confirm-staging
+```
+
+O comando pede nome e email, confirma a base de destino e cria apenas um perfil `admin` MySQL, sem password. Depois, crie ou convide no Supabase Auth uma conta com o mesmo email e confirme o endereço antes do primeiro login. O backend associa as contas nesse login. O comando recusa bases não-staging, contas existentes e a criação de um segundo administrador.
 
 ## Migração gradual para Supabase Auth
 
@@ -75,3 +87,17 @@ npm run auth:import:supabase
 ```
 
 O comando exige `SUPABASE_EXPECTED_PROJECT_REF` e compara-o com o projeto no URL. A simulação não cria identidades nem escreve vínculos. A execução efetiva exige explicitamente `npm run auth:import:supabase -- --apply --confirm-staging-import`, só aceita `SUPABASE_IMPORT_TARGET=staging`, rejeita conflitos e hashes incompatíveis e preserva os hashes e registos MySQL. Não execute a importação contra produção nem antes de validar a compatibilidade bcrypt num projeto de staging.
+
+## Documentação técnica
+
+A documentação organizada por engenharia de produto, arquitetura e qualidade está disponível em [`docs/README.md`](docs/README.md).
+
+Documentos essenciais:
+
+- [Inventário técnico](docs/diagnostico/inventario-tecnico.md)
+- [Análise de lacunas](docs/diagnostico/analise-de-lacunas.md)
+- [Visão do produto e requisitos](docs/produto/)
+- [Arquitetura e base de dados](docs/arquitetura/)
+- [API e integrações](docs/api/)
+- [Testes e resultados](docs/testes/)
+- [Organização Scrum](docs/gestao/organizacao-scrum.md)

@@ -1,8 +1,4 @@
-CREATE DATABASE IF NOT EXISTS `suporte_trabalhos`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE `suporte_trabalhos`;
+-- The database is selected by DB_NAME in the server configuration.
 
 CREATE TABLE IF NOT EXISTS `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,

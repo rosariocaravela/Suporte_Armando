@@ -11,10 +11,11 @@
     "start": "node dist-server/server/index.js",
     "db:init": "tsx server/initDb.ts",
     "db:migrate": "tsx server/migrateDb.ts",
+    "admin:create-profile": "tsx scripts/create-staging-admin-profile.ts",
     "auth:import:supabase": "tsx scripts/import-supabase-users.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "node --import tsx --test tests/backend/authRoutes.test.ts tests/backend/rateLimiter.test.ts tests/auth/supabaseImport.test.ts tests/auth/phone.test.ts tests/auth/supabaseStorage.test.ts",
+    "test": "node --import tsx --test tests/backend/authRoutes.test.ts tests/backend/rateLimiter.test.ts tests/backend/databaseSchema.test.ts tests/backend/adminProfileBootstrap.test.ts tests/auth/supabaseImport.test.ts tests/auth/phone.test.ts tests/auth/supabaseStorage.test.ts",
     "format": "oxfmt"
   },
   "dependencies": {

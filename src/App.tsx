@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { FaWhatsapp } from "react-icons/fa";
+import { BUSINESS_CONTACT } from "@shared/constants/contact";
 import { ApplicationDemo } from "./features/demos/components/Applications";
 import { AuthPage } from "./features/auth/components/AuthPage";
 import { PasswordResetPage } from "./features/auth/components/PasswordResetPage";
@@ -51,7 +53,6 @@ function Site() {
   const { projects, user, authReady } = useApp();
   const [location, setLocation] = useState(window.location.hash.slice(2));
   const [menu, setMenu] = useState(false);
-  const [whatsapp, setWhatsapp] = useState(false);
   const [path, query = ""] = location.split("?");
   const [route, id] = path.split("/");
   const mainRef = useRef<HTMLElement>(null);
@@ -61,7 +62,6 @@ function Site() {
     const onHash = () => {
       setLocation(window.location.hash.slice(2));
       setMenu(false);
-      setWhatsapp(false);
       window.scrollTo({ top: 0, behavior: "instant" });
       mainRef.current?.focus();
     };
@@ -208,30 +208,16 @@ function Site() {
       <Footer />
 
       <div className="floating-contact">
-        {whatsapp && (
-          <div className="whatsapp-popover" role="status">
-            <button type="button" onClick={() => setWhatsapp(false)} aria-label="Fechar">
-              <Icon name="close" size={16} />
-            </button>
-            <strong>Precisa de apoio rápido?</strong>
-            <p>
-              Envie o seu pedido através do formulário. A equipa analisará a necessidade e entrará
-              em contacto consigo.
-            </p>
-            <a href="#/solicitar" onClick={() => setWhatsapp(false)}>
-              Solicitar serviço <Icon size={15} />
-            </a>
-          </div>
-        )}
-        <button
-          type="button"
+        <a
           className="whatsapp-button"
-          onClick={() => setWhatsapp(!whatsapp)}
-          aria-expanded={whatsapp}
-          aria-label="Apoio rápido e contactos"
+          href={BUSINESS_CONTACT.whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Contactar pelo WhatsApp"
+          title="Contactar pelo WhatsApp"
         >
-          <Icon name={whatsapp ? "close" : "message"} size={24} />
-        </button>
+          <FaWhatsapp aria-hidden="true" size={27} />
+        </a>
       </div>
 
       <ToastContainer />

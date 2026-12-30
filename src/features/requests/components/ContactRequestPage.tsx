@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FaWhatsapp } from "react-icons/fa";
 import { BUSINESS_CONTACT } from "@shared/constants/contact";
 import type { ServiceRequestItem } from "@shared/types";
 import { Icon, PageIntro } from "../../../components/shared/Icons";
-import { categoryLabel } from "../../../utils/format";
 import { useApp } from "../../../context/AppContext";
+
+const SERVICE_AREAS = [
+  { category: "digital", label: "Desenvolvimento de aplicações" },
+  { category: "assistencia", label: "Assistência informática" },
+  { category: "dados", label: "Dados e inteligência" },
+] as const;
 
 function RequestForm({ contact = false, query = "" }: { contact?: boolean; query?: string }) {
   const { services, submitRequest, showToast } = useApp();
@@ -14,7 +20,6 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [estimatedBudget, setEstimatedBudget] = useState("");
   const [serviceId, setServiceId] = useState(preselectedService);
   const [message, setMessage] = useState(
     prefilledSubject ? `Gostaria de solicitar informações sobre: ${prefilledSubject}.` : "",
@@ -35,6 +40,8 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
   }, [createdRequest]);
 
   const selectedService = services.find((s) => s.id === serviceId);
+  const selectedArea = SERVICE_AREAS.find((area) => serviceId === `area:${area.category}`);
+  const selectedCategory = selectedService?.category || selectedArea?.category;
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -45,9 +52,10 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
     try {
       const chosenName =
         selectedService?.name ||
+        selectedArea?.label ||
         prefilledSubject ||
         (contact ? "Contacto geral" : "Solução personalizada");
-      const category = selectedService?.category || "digital";
+      const category = selectedCategory || "digital";
 
       const fd = new FormData();
       fd.append("name", name.trim());
@@ -58,15 +66,11 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
       fd.append("category", category);
       fd.append("isContactOnly", contact ? "true" : "false");
       fd.append("message", message.trim());
-      if (!contact && estimatedBudget.trim()) {
-        fd.append("estimatedBudget", estimatedBudget.trim());
-      }
       if (file) fd.append("attachment", file);
 
       const saved = await submitRequest(fd);
       setCreatedRequest(saved);
       setMessage("");
-      setEstimatedBudget("");
       setFile(null);
       showToast(`Pedido ${saved.code} registado na base de dados.`, "success");
     } catch (err) {
@@ -111,7 +115,7 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required={!contact}
-              pattern="[+0-9 ()-]{6,25}"
+              pattern="[+0-9 \(\)\-]{6,25}"
               title="Introduza um número de telefone válido, com 6 a 25 caracteres."
             />
           </label>
@@ -142,41 +146,32 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
                 required
               >
                 <option value="">Selecione um serviço</option>
-                <optgroup label="Desenvolvimento de aplicações">
-                  {services
-                    .filter((s) => s.category === "digital")
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
+                <optgroup label="Áreas de serviço">
+                  {SERVICE_AREAS.map((area) => (
+                    <option key={area.category} value={`area:${area.category}`}>
+                      {area.label}
+                    </option>
+                  ))}
                 </optgroup>
-                <optgroup label="Assistência informática">
-                  {services
-                    .filter((s) => s.category === "assistencia")
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                </optgroup>
-                <optgroup label="Dados e inteligência">
-                  {services
-                    .filter((s) => s.category === "dados")
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                </optgroup>
+                {SERVICE_AREAS.map((area) => {
+                  const categoryServices = services.filter(
+                    (service) => service.category === area.category,
+                  );
+                  if (categoryServices.length === 0) return null;
+
+                  return (
+                    <optgroup key={area.category} label={`Serviços · ${area.label}`}>
+                      {categoryServices.map((service) => (
+                        <option key={service.id} value={service.id}>
+                          {service.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
                 <option value="outro">Ainda não sei — preciso de orientação</option>
               </select>
             </label>
-            {selectedService && (
-              <div className="auto-category">
-                <Icon name="check" size={15} /> Categoria: {categoryLabel(selectedService.category)}
-              </div>
-            )}
           </>
         )}
 
@@ -195,47 +190,31 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
         </label>
 
         {!contact && (
-          <>
-            <label>
-              Orçamento estimado (MT) <small>Opcional</small>
-              <input
-                type="number"
-                name="estimatedBudget"
-                min="0"
-                max="10000000"
-                step="0.01"
-                inputMode="decimal"
-                value={estimatedBudget}
-                onChange={(event) => setEstimatedBudget(event.target.value)}
-                placeholder="Ex.: 500"
-              />
-            </label>
-            <label className="upload-field">
-              <Icon name="upload" size={22} />
-              <strong>{file ? file.name : "Adicionar um anexo (opcional)"}</strong>
-              <small>PDF, JPG ou PNG · máximo 5 MB · guardado no servidor</small>
-              <input
-                type="file"
-                name="attachment"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => {
-                  const chosen = e.target.files?.[0];
-                  if (
-                    chosen &&
-                    (chosen.size > 5 * 1024 * 1024 ||
-                      !["application/pdf", "image/jpeg", "image/png"].includes(chosen.type))
-                  ) {
-                    setFileError("Escolha um PDF, JPG ou PNG até 5 MB.");
-                    e.target.value = "";
-                    setFile(null);
-                  } else {
-                    setFile(chosen || null);
-                    setFileError("");
-                  }
-                }}
-              />
-            </label>
-          </>
+          <label className="upload-field">
+            <Icon name="upload" size={22} />
+            <strong>{file ? file.name : "Adicionar um anexo (opcional)"}</strong>
+            <small>PDF, JPG ou PNG · máximo 5 MB · guardado no servidor</small>
+            <input
+              type="file"
+              name="attachment"
+              accept=".pdf,.jpg,.jpeg,.png"
+              onChange={(e) => {
+                const chosen = e.target.files?.[0];
+                if (
+                  chosen &&
+                  (chosen.size > 5 * 1024 * 1024 ||
+                    !["application/pdf", "image/jpeg", "image/png"].includes(chosen.type))
+                ) {
+                  setFileError("Escolha um PDF, JPG ou PNG até 5 MB.");
+                  e.target.value = "";
+                  setFile(null);
+                } else {
+                  setFile(chosen || null);
+                  setFileError("");
+                }
+              }}
+            />
+          </label>
         )}
 
         {(fileError || formError) && (
@@ -288,7 +267,6 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
 }
 
 function ContactAside() {
-  const [notice, setNotice] = useState("");
   return (
     <aside className="contact-aside">
       <div className="eyebrow">ESTAMOS POR PERTO</div>
@@ -299,44 +277,30 @@ function ContactAside() {
       </h2>
       <p>Descreva o que precisa, sem complicações. Queremos perceber como podemos ajudar.</p>
       <div className="contact-lines">
-        <div>
-          <Icon name="message" size={23} />
+        <a
+          href={BUSINESS_CONTACT.whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Contactar pelo WhatsApp no número ${BUSINESS_CONTACT.phoneDisplay}`}
+        >
+          <span className="contact-icon">
+            <FaWhatsapp aria-hidden="true" size={22} />
+          </span>
           <div>
-            <h4>WhatsApp e telefone</h4>
+            <h4>WhatsApp</h4>
             <span>{BUSINESS_CONTACT.phoneDisplay} · Atendimento por marcação</span>
           </div>
-        </div>
-        <div>
-          <Icon name="mail" size={23} />
+        </a>
+        <a href={`mailto:${BUSINESS_CONTACT.email}`}>
+          <span className="contact-icon">
+            <Icon name="mail" size={22} />
+          </span>
           <div>
             <h4>E-mail</h4>
             <span>{BUSINESS_CONTACT.email}</span>
           </div>
-        </div>
-        <div>
-          <Icon name="monitor" size={23} />
-          <div>
-            <h4>Acompanhamento online</h4>
-            <span>Acompanhamento direto pela nossa equipa</span>
-          </div>
-        </div>
+        </a>
       </div>
-      <button
-        type="button"
-        className="button button-secondary"
-        onClick={() =>
-          setNotice(
-            "Para acompanhamento registado com histórico e anexos, utilize o formulário ao lado ou a sua Área de Cliente.",
-          )
-        }
-      >
-        <Icon name="message" size={18} /> Informações de contacto
-      </button>
-      {notice && (
-        <p className="inline-notice" role="status">
-          {notice}
-        </p>
-      )}
     </aside>
   );
 }

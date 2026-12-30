@@ -116,7 +116,7 @@ Os anexos seguem um fluxo separado: são gravados em `uploads/`, validados pelo 
 
 ## Base de dados e preservação
 
-`database/schema.sql` continua a ser o bootstrap do schema já existente; as tabelas e os dados não foram recriados nesta reorganização. `database/seeds/seed.ts` preserva o seed idempotente, sem substituir utilizadores existentes. Quando a tabela de utilizadores está vazia, a palavra-passe da conta administrativa inicial vem de `SEED_ADMIN_PASSWORD`; clientes de demonstração não recebem contas de acesso.
+`DB_NAME` seleciona a base MySQL usada pela aplicação. `server/database/connection.ts` cria essa base se necessário e aplica `database/schema.sql`, que contém as definições das tabelas sem fixar um nome de base. `database/seeds/seed.ts` preserva o seed idempotente, sem substituir utilizadores existentes. Quando a tabela de utilizadores está vazia, a palavra-passe da conta administrativa inicial vem de `SEED_ADMIN_PASSWORD`; clientes de demonstração não recebem contas de acesso.
 
 As migrations ficam apenas em `database/migrations/` para evitar duas localizações concorrentes. `npm run db:migrate` regista o schema actual como baseline e aplica scripts ainda não registados; `npm run db:init` também aplica migrations antes do seed. Migrations não são aplicadas automaticamente no arranque da API: a API falha com uma instrução explícita se faltar uma migration necessária. `0001_email-verification.sql` adiciona `users.email_verified` com `DEFAULT 1` (preserva o acesso das contas existentes) e cria a tabela dos tokens. Faça backup antes de aplicar migrations num ambiente com dados importantes.
 
