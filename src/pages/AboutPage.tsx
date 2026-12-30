@@ -35,11 +35,7 @@ function Team() {
         {members.map((member) => (
           <article className="team-photo-card" key={member.side}>
             <div className={`team-portrait portrait-${member.side}`}>
-              <img
-                src="/images/team-portraits.png"
-                alt={member.imageAlt}
-                loading="lazy"
-              />
+              <img src="/images/team-portraits.png" alt={member.imageAlt} loading="lazy" />
               <span className="portrait-disclaimer">Imagem ilustrativa</span>
             </div>
             <div className="team-card-content">
@@ -84,8 +80,8 @@ export function AboutPage() {
             profissionais e pequenos negócios, do primeiro desafio ao acompanhamento da solução.
           </p>
           <p>
-            Trabalhamos por contacto e marcação, com acompanhamento personalizado através da sua
-            área de cliente na plataforma.
+            Trabalhamos por contacto e marcação, com acompanhamento personalizado da equipa em cada
+            etapa do serviço.
           </p>
         </div>
       </section>

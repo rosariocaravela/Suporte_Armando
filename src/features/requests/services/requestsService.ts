@@ -9,23 +9,15 @@ export const requestsService = {
       method: "POST",
       body: formData,
     }),
-  reply: (
-    id: number,
-    payload: {
-      body: string;
-      quotedAmount?: number | null;
-      quoteNotes?: string | null;
-      status?: RequestStatus;
-    },
-  ) =>
-    apiFetch<{ request: ServiceRequestItem }>(API_ENDPOINTS.requests.messages(id), {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateStatus: (id: number, status: RequestStatus, note?: string) =>
+  updateStatus: (id: number, status: RequestStatus) =>
     apiFetch<{ request: ServiceRequestItem }>(API_ENDPOINTS.requests.status(id), {
       method: "PATCH",
-      body: JSON.stringify({ status, note }),
+      body: JSON.stringify({ status }),
+    }),
+  addInternalNote: (id: number, body: string) =>
+    apiFetch<{ request: ServiceRequestItem }>(API_ENDPOINTS.requests.notes(id), {
+      method: "POST",
+      body: JSON.stringify({ body }),
     }),
   getAttachment: getRequestAttachment,
 };

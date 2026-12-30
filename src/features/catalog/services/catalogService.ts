@@ -7,7 +7,7 @@ export const catalogService = {
   getProjects: () => apiFetch<{ projects: PortfolioProject[] }>(API_ENDPOINTS.catalog.projects),
   getPrices: (includeInternal = false) =>
     apiFetch<{ prices: PriceItem[] }>(
-      `${API_ENDPOINTS.catalog.prices}${includeInternal ? "?all=1" : ""}`,
+      includeInternal ? API_ENDPOINTS.catalog.internalPrices : API_ENDPOINTS.catalog.prices,
     ),
   updatePrice: (
     id: number,

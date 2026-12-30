@@ -55,9 +55,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     return { kind: "invalid" };
   }
   if (Number(row.email_verified) !== 1) return { kind: "unverified" };
-  if (row.role === "client") {
-    await repository.linkRequestsForVerifiedUser(Number(row.id), String(row.email));
-  }
+  if (row.role !== "admin") return { kind: "invalid" };
   return { kind: "authenticated", result: createAuthResponse(toUserProfile(row)) };
 }
 

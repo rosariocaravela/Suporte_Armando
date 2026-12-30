@@ -47,7 +47,7 @@ export function PasswordResetPage() {
           <br />
           <span>palavra-passe.</span>
         </h1>
-        <p>Escolha uma palavra-passe segura para voltar a aceder à sua área de cliente.</p>
+        <p>Escolha uma palavra-passe segura para voltar a aceder ao painel administrativo.</p>
       </div>
       <form className="access-card" onSubmit={handleSubmit}>
         <h2>Definir palavra-passe</h2>

@@ -30,7 +30,7 @@ test("keeps Supabase import in dry-run mode unless both explicit apply flags are
   assert.throws(() => readArguments(["--unknown"]), /Argumento desconhecido/);
 });
 
-test("preserves unverified accounts behind OTP and rejects incompatible bcrypt hashes", () => {
+test("preserves email verification state and rejects incompatible bcrypt hashes", () => {
   const plan = planImport(
     [
       legacyUser(1, "cliente@example.pt"),

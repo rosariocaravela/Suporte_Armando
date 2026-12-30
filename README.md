@@ -16,20 +16,19 @@ O detalhe da árvore, das responsabilidades e do fluxo está em [`docs/architect
 ## Funcionalidades Principais
 
 1. **Catálogo & Preços Dinâmicos (MySQL):** Serviços, projetos do portfólio e tabela de preços carregados diretamente da base de dados.
-2. **Autenticação:** O modo atual mantém JWT + bcrypt. Está preparada uma migração gradual para Supabase Auth, conservando os perfis, papéis, IDs e relações de pedidos no MySQL.
-3. **Pedidos de Serviço com Anexos:** Submissão de pedidos e contactos com upload de ficheiros (`PDF`, `JPG`, `PNG` até 5 MB) guardados em `uploads/`.
-4. **Área do Cliente & Painel Administrativo:**
-   - Acompanhamento visual por etapas (`Registado` → `Em análise` → `Proposta` → `Aprovado` → `Concluído`)
-   - Conversação por pedido com histórico e timestamps
-   - Envio de propostas em EUR com referência à tabela interna
-   - Aprovação ou pedido de revisão de proposta pelo cliente
-   - Gestão da tabela de preços pelo administrador (CRUD em MySQL)
-   - Notificações sincronizadas na base de dados
+2. **Autenticação administrativa:** Sem registo público. O painel aceita apenas utilizadores autorizados como administradores no MySQL; Supabase Auth usa email e palavra-passe quando o provider Supabase estiver validado e ativado no staging. Clientes não precisam de conta.
+3. **Pedidos de serviço públicos:** Submissão sem login, com validação, limite de frequência, anexo opcional e confirmação com identificador único.
+4. **Painel administrativo:**
+   - Dashboard de pedidos pendentes, em atendimento, concluídos e cancelados
+   - Consulta centralizada dos clientes e respetivos pedidos
+   - Histórico de alterações de estado e notas internas privadas
+   - Gestão da tabela de preços pelo administrador
+   - Notificações persistidas e atualizadas periodicamente
 5. **Portfólio Interativo ligado ao MySQL:** Aplicações _Papelaria+_, _Dia a Dia_ e _Florir_ com persistência real e reposição de dados iniciais.
 
 ## Contas iniciais
 
-Quando a tabela `users` está vazia, o seed cria as contas iniciais usando `SEED_ADMIN_PASSWORD` e `SEED_CLIENT_PASSWORD` do `.env`. Define palavras-passe locais fortes antes de executar `npm run db:init`; as credenciais não são guardadas no código. Utilizadores e hashes já existentes não são substituídos.
+Quando a tabela `users` está vazia, o seed cria apenas a conta administrativa inicial usando `SEED_ADMIN_PASSWORD` do `.env`. Define uma palavra-passe local forte antes de executar `npm run db:init`; a credencial não é guardada no código. Utilizadores e hashes já existentes não são substituídos. Os clientes de demonstração são apenas registos de atendimento e não recebem contas de acesso.
 
 ## Comandos
 
@@ -59,13 +58,17 @@ npm start
 
 Em produção, `JWT_SECRET` é obrigatório. `CORS_ORIGIN` aceita uma lista de origens separadas por vírgula. Migrations são aplicadas apenas através dos comandos explícitos `npm run db:init` ou `npm run db:migrate`, nunca no arranque normal do servidor.
 
-O registo exige confirmação por email. Configure `SMTP_HOST`, `SMTP_PORT` e `SMTP_FROM` (e credenciais, se necessárias); `APP_BASE_URL` deve apontar para o endereço público do frontend. Em desenvolvimento, sem SMTP, o link é apresentado nos logs da API. Para bases de dados existentes, faça backup e execute `npm run db:migrate` antes de iniciar a API; a migration de confirmação preserva as contas existentes como já verificadas.
+Os clientes não têm registo nem login. O login do painel é exclusivo para administradores autorizados; não existe registo público administrativo.
 
 ## Migração gradual para Supabase Auth
 
-O provider permanece `legacy` por padrão. Para preparar um ambiente de staging, configure no `.env` `AUTH_PROVIDER=supabase`, `VITE_AUTH_PROVIDER=supabase`, as URLs e chaves correspondentes do mesmo projeto e `SUPABASE_IMPORT_TARGET=staging`. A chave secreta Supabase é apenas do backend; no frontend use a chave publishable. Configure `SUPABASE_EXPECTED_PROJECT_REF` e `SUPABASE_PRODUCTION_PROJECT_REF` com as referências distintas dos projetos. Configure o template **Confirm sign up** do Supabase para apresentar `{{ .Token }}` e defina a validade dos códigos para cinco minutos. O Supabase aplica limites nativos de envio e verificação por utilizador/IP; reveja os limites de `/auth/v1/verify` no Dashboard antes de produção. SMS não está ativo sem fornecedor configurado.
+O provider permanece no valor atual até a validação do staging ser concluída; não o ative em produção durante os testes. A autenticação administrativa utiliza email e palavra-passe do Supabase, sem OTP e sem registo pelo frontend. O backend só associa uma identidade Supabase a um perfil MySQL que já tenha a função `admin`; não cria perfis de utilizador automaticamente. A recuperação da palavra-passe usa o fluxo de email do Supabase.
 
-Antes de importar contas, aplique e valide as migrations necessárias num staging com backup restaurável. O importador de hashes tem simulação por padrão:
+Para preparar um staging, configure as URLs e chaves do mesmo projeto, mantendo a chave secreta apenas no backend e usando a publishable key no frontend. Configure `SUPABASE_EXPECTED_PROJECT_REF`, `SUPABASE_PRODUCTION_PROJECT_REF` e `SUPABASE_IMPORT_TARGET=staging`. Com Supabase e target `staging`, a API não insere dados de demonstração automaticamente. Desative o registo de novos utilizadores nas definições Auth do projeto staging e autorize previamente apenas as contas administrativas.
+
+A migration `0003_public_requests_admin_workflow.sql` acrescenta clientes, orçamento em meticais (MT), histórico de estados e notas internas. Faça backup e valide a migration em staging; ela não é executada automaticamente. Não a aplique em produção sem autorização explícita.
+
+O importador de hashes abaixo é uma ferramenta legada de migração de contas e não é necessário para a associação administrativa descrita acima. Não o execute sem rever o objetivo, validar as migrations em staging e ter um backup restaurável:
 
 ```bash
 npm run auth:import:supabase

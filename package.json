@@ -14,7 +14,7 @@
     "auth:import:supabase": "tsx scripts/import-supabase-users.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "node --import tsx --test tests/backend/authRoutes.test.ts tests/backend/rateLimiter.test.ts tests/auth/supabaseImport.test.ts tests/auth/phone.test.ts",
+    "test": "node --import tsx --test tests/backend/authRoutes.test.ts tests/backend/rateLimiter.test.ts tests/auth/supabaseImport.test.ts tests/auth/phone.test.ts tests/auth/supabaseStorage.test.ts",
     "format": "oxfmt"
   },
   "dependencies": {
@@ -49,7 +49,7 @@
     "oxfmt": "^0.76.0",
     "tailwindcss": "^4.0.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.7.0",
+    "typescript": "^7.1.2",
     "vite": "^8.1.7"
   }
 }

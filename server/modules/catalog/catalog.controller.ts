@@ -1,5 +1,4 @@
 import type { RequestHandler } from "express";
-import type { AuthenticatedRequest } from "../../middlewares/authenticate.js";
 import { createPriceSchema, updatePriceSchema } from "./catalog.schema.js";
 import * as service from "./catalog.service.js";
 
@@ -21,13 +20,19 @@ export const getProjects: RequestHandler = async (_req, res, next) => {
 
 export const getPrices: RequestHandler = async (req, res, next) => {
   try {
-    const includeInternal = req.query.all === "1";
-    const user = (req as AuthenticatedRequest).user;
-    if (includeInternal && user?.role !== "admin") {
+    if (req.query.all === "1") {
       res.status(403).json({ error: "Acesso reservado ao administrador." });
       return;
     }
-    res.json({ prices: await service.getPrices(includeInternal) });
+    res.json({ prices: await service.getPrices(false) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getInternalPrices: RequestHandler = async (_req, res, next) => {
+  try {
+    res.json({ prices: await service.getPrices(true) });
   } catch (err) {
     next(err);
   }

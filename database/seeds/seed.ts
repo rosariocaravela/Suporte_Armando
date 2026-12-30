@@ -550,36 +550,26 @@ const SEED_PROJECTS = [
 ];
 
 export async function seedDatabase(): Promise<void> {
-  // 1. Seed default admin and sample client users if none exist
+  // 1. Seed a default admin if none exist
   const [userRows] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS cnt FROM users");
-  let clientUserId: number | null = null;
   if (Number(userRows[0].cnt) === 0) {
     const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-    const clientPassword = process.env.SEED_CLIENT_PASSWORD;
-    if (!adminPassword || !clientPassword) {
-      throw new Error(
-        "Configure SEED_ADMIN_PASSWORD e SEED_CLIENT_PASSWORD antes de criar as contas iniciais.",
-      );
-    }
+    if (!adminPassword)
+      throw new Error("Configure SEED_ADMIN_PASSWORD antes de criar o administrador inicial.");
     const adminHash = await bcrypt.hash(adminPassword, 10);
-    const clientHash = await bcrypt.hash(clientPassword, 10);
 
     await pool.query(
       "INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'admin')",
       ["Armando Silva (Admin)", "admin@suporte-trabalhos.pt", "+351 910 000 001", adminHash],
     );
-
-    const [clientRes] = await pool.query<any>(
-      "INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'client')",
-      ["Mariana Costa", "cliente@suporte-trabalhos.pt", "+351 912 345 678", clientHash],
-    );
-    clientUserId = clientRes.insertId;
-  } else {
-    const [existingClient] = await pool.query<RowDataPacket[]>(
-      "SELECT id FROM users WHERE role = 'client' ORDER BY id ASC LIMIT 1",
-    );
-    clientUserId = existingClient[0]?.id ?? null;
   }
+  const [clientResult] = await pool.query<any>(
+    `INSERT INTO clients (name, email, phone)
+     VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
+    ["Mariana Costa", "cliente@suporte-trabalhos.pt", "+351 912 345 678"],
+  );
+  const clientId = Number(clientResult.insertId);
 
   // 2. Seed services
   for (const s of SEED_SERVICES) {
@@ -643,31 +633,34 @@ export async function seedDatabase(): Promise<void> {
   if (Number(reqRows[0].cnt) === 0) {
     const [r1] = await pool.query<any>(
       `INSERT INTO service_requests
-       (code, client_user_id, client_name, client_email, client_phone, service_id, service_name, category, status, quoted_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (code, client_user_id, client_id, client_name, client_email, client_phone, service_id, service_name, category, status, quoted_amount)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         "ST-1001",
-        clientUserId,
+        clientId,
         "Mariana Costa",
         "cliente@suporte-trabalhos.pt",
         "+351 912 345 678",
         "sistemas-gestao",
         "Aplicação de vendas e stock",
         "digital",
-        "proposta_enviada",
+        "aguardando_cliente",
         450.0,
       ],
     );
 
     await pool.query(
       `INSERT INTO request_messages (request_id, sender_user_id, sender_role, sender_name, body)
-       VALUES (?, ?, 'client', ?, ?)`,
+       VALUES (?, NULL, 'client', ?, ?)`,
       [
         r1.insertId,
-        clientUserId,
         "Mariana Costa",
         "Tenho uma pequena papelaria e procuro uma aplicação para gerir vendas e acompanhar o stock em tempo real.",
       ],
+    );
+    await pool.query(
+      "INSERT INTO request_status_history (request_id, previous_status, new_status) VALUES (?, NULL, 'aguardando_cliente')",
+      [r1.insertId],
     );
 
     await pool.query(
@@ -683,30 +676,33 @@ export async function seedDatabase(): Promise<void> {
 
     const [r2] = await pool.query<any>(
       `INSERT INTO service_requests
-       (code, client_user_id, client_name, client_email, client_phone, service_id, service_name, category, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (code, client_user_id, client_id, client_name, client_email, client_phone, service_id, service_name, category, status)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         "ST-1002",
-        clientUserId,
+        clientId,
         "Mariana Costa",
         "cliente@suporte-trabalhos.pt",
         "+351 912 345 678",
         "sistemas",
         "Formatação e instalação de programas",
         "assistencia",
-        "novo",
+        "pendente",
       ],
     );
 
     await pool.query(
       `INSERT INTO request_messages (request_id, sender_user_id, sender_role, sender_name, body)
-       VALUES (?, ?, 'client', ?, ?)`,
+       VALUES (?, NULL, 'client', ?, ?)`,
       [
         r2.insertId,
-        clientUserId,
         "Mariana Costa",
         "O meu portátil está lento. Preciso de formatar, preservar os documentos de trabalho e instalar o Office. Podemos combinar a entrega?",
       ],
+    );
+    await pool.query(
+      "INSERT INTO request_status_history (request_id, previous_status, new_status) VALUES (?, NULL, 'pendente')",
+      [r2.insertId],
     );
 
     await pool.query(
@@ -718,19 +714,6 @@ export async function seedDatabase(): Promise<void> {
         "O pedido ST-1002 (Formatação e instalação de programas) aguarda análise e proposta.",
       ],
     );
-
-    if (clientUserId) {
-      await pool.query(
-        `INSERT INTO notifications (user_id, audience_role, request_id, title, body, is_read)
-         VALUES (?, 'client', ?, ?, ?, 0)`,
-        [
-          clientUserId,
-          r1.insertId,
-          "Proposta disponível para ST-1001",
-          "A equipa Suporte-Trabalhos enviou uma proposta de 450,00 € para a sua aplicação de vendas e stock.",
-        ],
-      );
-    }
   }
 
   // 6. Seed interactive portfolio demo data

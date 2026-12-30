@@ -10,20 +10,18 @@ export const createRequestSchema = z.object({
   category: z.enum(SERVICE_CATEGORIES).default("digital"),
   isContactOnly: z.union([z.boolean(), z.string()]).optional(),
   message: z.string().trim().min(10, "Descreva o pedido com pelo menos 10 caracteres.").max(5000),
-});
-
-export const replySchema = z.object({
-  body: z.string().trim().min(1, "Escreva uma mensagem.").max(3000),
-  quotedAmount: z.number().positive().max(100000).optional().nullable(),
-  quoteNotes: z.string().trim().max(1000).optional().nullable(),
-  status: z.enum(REQUEST_STATUSES).optional(),
+  estimatedBudget: z.coerce.number().nonnegative().max(10_000_000).optional().nullable(),
+  budgetCurrency: z.literal("MZN").default("MZN"),
 });
 
 export const statusSchema = z.object({
   status: z.enum(REQUEST_STATUSES),
-  note: z.string().trim().max(1000).optional(),
+});
+
+export const internalNoteSchema = z.object({
+  body: z.string().trim().min(1, "Escreva uma nota interna.").max(3000),
 });
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
-export type ReplyInput = z.infer<typeof replySchema>;
 export type StatusInput = z.infer<typeof statusSchema>;
+export type InternalNoteInput = z.infer<typeof internalNoteSchema>;

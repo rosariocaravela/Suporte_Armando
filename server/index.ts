@@ -7,7 +7,13 @@ import { createApp } from "./app.js";
 async function start() {
   await ensureDatabaseSchema();
   await assertMigrationsApplied();
-  await seedDatabase();
+  const isSupabaseStaging =
+    config.authProvider === "supabase" && process.env.SUPABASE_IMPORT_TARGET === "staging";
+  if (isSupabaseStaging) {
+    console.info("[Suporte-Trabalhos API] Skipping demo data seed for Supabase staging.");
+  } else {
+    await seedDatabase();
+  }
   createApp().listen(config.port, () => {
     console.log(
       `[Suporte-Trabalhos API] TypeScript + MySQL server running on http://localhost:${config.port}`,

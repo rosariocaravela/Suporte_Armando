@@ -65,10 +65,36 @@ export interface RequestMessage {
   createdAt: string;
 }
 
+export interface RequestStatusHistoryItem {
+  id: number;
+  previousStatus: RequestStatus | null;
+  newStatus: RequestStatus;
+  adminName: string | null;
+  createdAt: string;
+}
+
+export interface RequestInternalNote {
+  id: number;
+  adminName: string | null;
+  body: string;
+  createdAt: string;
+}
+
+export interface ClientSummary {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  requestCount: number;
+  latestRequestAt: string | null;
+  createdAt: string;
+}
+
 export interface ServiceRequestItem {
   id: number;
   code: string;
   clientUserId: number | null;
+  clientId: number | null;
   clientName: string;
   clientEmail: string;
   clientPhone: string | null;
@@ -77,6 +103,8 @@ export interface ServiceRequestItem {
   category: ServiceCategory;
   isContactOnly: boolean;
   status: RequestStatus;
+  estimatedBudget: number | null;
+  budgetCurrency: string;
   quotedAmount: number | null;
   quoteNotes: string | null;
   attachmentName: string | null;
@@ -84,6 +112,8 @@ export interface ServiceRequestItem {
   createdAt: string;
   updatedAt: string;
   messages: RequestMessage[];
+  statusHistory: RequestStatusHistoryItem[];
+  internalNotes: RequestInternalNote[];
 }
 
 export interface NotificationItem {

@@ -6,14 +6,15 @@ import { categoryLabel } from "../../../utils/format";
 import { useApp } from "../../../context/AppContext";
 
 function RequestForm({ contact = false, query = "" }: { contact?: boolean; query?: string }) {
-  const { user, services, submitRequest, showToast } = useApp();
+  const { services, submitRequest, showToast } = useApp();
   const params = new URLSearchParams(query);
   const preselectedService = params.get("servico") || "";
   const prefilledSubject = params.get("assunto") || "";
 
-  const [name, setName] = useState(user?.name || "");
-  const [phone, setPhone] = useState(user?.phone || "");
-  const [email, setEmail] = useState(user?.email || "");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [estimatedBudget, setEstimatedBudget] = useState("");
   const [serviceId, setServiceId] = useState(preselectedService);
   const [message, setMessage] = useState(
     prefilledSubject ? `Gostaria de solicitar informações sobre: ${prefilledSubject}.` : "",
@@ -24,14 +25,6 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
   const [submitting, setSubmitting] = useState(false);
   const [createdRequest, setCreatedRequest] = useState<ServiceRequestItem | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (user) {
-      setName((prev) => prev || user.name);
-      setEmail((prev) => prev || user.email);
-      setPhone((prev) => prev || user.phone || "");
-    }
-  }, [user]);
 
   useEffect(() => {
     if (preselectedService) setServiceId(preselectedService);
@@ -65,11 +58,15 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
       fd.append("category", category);
       fd.append("isContactOnly", contact ? "true" : "false");
       fd.append("message", message.trim());
+      if (!contact && estimatedBudget.trim()) {
+        fd.append("estimatedBudget", estimatedBudget.trim());
+      }
       if (file) fd.append("attachment", file);
 
       const saved = await submitRequest(fd);
       setCreatedRequest(saved);
       setMessage("");
+      setEstimatedBudget("");
       setFile(null);
       showToast(`Pedido ${saved.code} registado na base de dados.`, "success");
     } catch (err) {
@@ -198,31 +195,47 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
         </label>
 
         {!contact && (
-          <label className="upload-field">
-            <Icon name="upload" size={22} />
-            <strong>{file ? file.name : "Adicionar um anexo (opcional)"}</strong>
-            <small>PDF, JPG ou PNG · máximo 5 MB · guardado no servidor</small>
-            <input
-              type="file"
-              name="attachment"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={(e) => {
-                const chosen = e.target.files?.[0];
-                if (
-                  chosen &&
-                  (chosen.size > 5 * 1024 * 1024 ||
-                    !["application/pdf", "image/jpeg", "image/png"].includes(chosen.type))
-                ) {
-                  setFileError("Escolha um PDF, JPG ou PNG até 5 MB.");
-                  e.target.value = "";
-                  setFile(null);
-                } else {
-                  setFile(chosen || null);
-                  setFileError("");
-                }
-              }}
-            />
-          </label>
+          <>
+            <label>
+              Orçamento estimado (MT) <small>Opcional</small>
+              <input
+                type="number"
+                name="estimatedBudget"
+                min="0"
+                max="10000000"
+                step="0.01"
+                inputMode="decimal"
+                value={estimatedBudget}
+                onChange={(event) => setEstimatedBudget(event.target.value)}
+                placeholder="Ex.: 500"
+              />
+            </label>
+            <label className="upload-field">
+              <Icon name="upload" size={22} />
+              <strong>{file ? file.name : "Adicionar um anexo (opcional)"}</strong>
+              <small>PDF, JPG ou PNG · máximo 5 MB · guardado no servidor</small>
+              <input
+                type="file"
+                name="attachment"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => {
+                  const chosen = e.target.files?.[0];
+                  if (
+                    chosen &&
+                    (chosen.size > 5 * 1024 * 1024 ||
+                      !["application/pdf", "image/jpeg", "image/png"].includes(chosen.type))
+                  ) {
+                    setFileError("Escolha um PDF, JPG ou PNG até 5 MB.");
+                    e.target.value = "";
+                    setFile(null);
+                  } else {
+                    setFile(chosen || null);
+                    setFileError("");
+                  }
+                }}
+              />
+            </label>
+          </>
         )}
 
         {(fileError || formError) && (
@@ -254,17 +267,10 @@ function RequestForm({ contact = false, query = "" }: { contact?: boolean; query
         <div className="eyebrow">PEDIDO REGISTADO · {createdRequest?.code}</div>
         <h2>{contact ? "A sua mensagem foi enviada." : "O seu pedido foi registado."}</h2>
         <p>
-          Guardámos o pedido <strong>{createdRequest?.code}</strong> ({createdRequest?.serviceName})
-          na base de dados. Pode acompanhar a análise, trocar mensagens e consultar a proposta na
-          sua área de cliente.
+          Guardámos o pedido <strong>{createdRequest?.code}</strong> ({createdRequest?.serviceName}
+          ). A nossa equipa irá analisar a solicitação e entrará em contacto através dos dados que
+          indicou.
         </p>
-        <a
-          className="button button-primary"
-          href={user ? "#/conta" : "#/entrar"}
-          onClick={() => dialogRef.current?.close()}
-        >
-          {user ? "Acompanhar na minha área" : "Entrar para acompanhar"} <Icon size={17} />
-        </a>
         <button
           type="button"
           autoFocus
@@ -311,7 +317,7 @@ function ContactAside() {
           <Icon name="monitor" size={23} />
           <div>
             <h4>Acompanhamento online</h4>
-            <span>Área de cliente com histórico e propostas</span>
+            <span>Acompanhamento direto pela nossa equipa</span>
           </div>
         </div>
       </div>

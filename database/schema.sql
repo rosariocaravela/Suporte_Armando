@@ -9,12 +9,23 @@ CREATE TABLE IF NOT EXISTS `users` (
   `name` VARCHAR(120) NOT NULL,
   `email` VARCHAR(200) NOT NULL,
   `phone` VARCHAR(32) NULL,
-  `password_hash` VARCHAR(255) NOT NULL,
+  `password_hash` VARCHAR(255) NULL,
   `role` ENUM('client', 'admin') NOT NULL DEFAULT 'client',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `clients` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(120) NOT NULL,
+  `email` VARCHAR(200) NOT NULL,
+  `phone` VARCHAR(32) NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_clients_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `services` (
@@ -64,6 +75,7 @@ CREATE TABLE IF NOT EXISTS `service_requests` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `code` VARCHAR(20) NOT NULL,
   `client_user_id` INT UNSIGNED NULL,
+  `client_id` INT UNSIGNED NULL,
   `client_name` VARCHAR(120) NOT NULL,
   `client_email` VARCHAR(200) NOT NULL,
   `client_phone` VARCHAR(32) NULL,
@@ -71,15 +83,9 @@ CREATE TABLE IF NOT EXISTS `service_requests` (
   `service_name` VARCHAR(160) NOT NULL,
   `category` ENUM('digital', 'assistencia', 'dados') NOT NULL DEFAULT 'digital',
   `is_contact_only` TINYINT(1) NOT NULL DEFAULT 0,
-  `status` ENUM(
-    'novo',
-    'em_analise',
-    'proposta_enviada',
-    'aprovado',
-    'em_execucao',
-    'concluido',
-    'recusado'
-  ) NOT NULL DEFAULT 'novo',
+  `estimated_budget` DECIMAL(10, 2) NULL,
+  `budget_currency` CHAR(3) NOT NULL DEFAULT 'MZN',
+  `status` ENUM('pendente', 'em_analise', 'em_atendimento', 'aguardando_cliente', 'concluido', 'cancelado') NOT NULL DEFAULT 'pendente',
   `quoted_amount` DECIMAL(10, 2) NULL,
   `quote_notes` TEXT NULL,
   `attachment_name` VARCHAR(255) NULL,
@@ -89,9 +95,36 @@ CREATE TABLE IF NOT EXISTS `service_requests` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_service_requests_code` (`code`),
   KEY `idx_requests_client_user` (`client_user_id`),
+  KEY `idx_requests_client_id` (`client_id`),
   KEY `idx_requests_client_email` (`client_email`),
   KEY `idx_requests_status` (`status`),
-  CONSTRAINT `fk_requests_user` FOREIGN KEY (`client_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_requests_user` FOREIGN KEY (`client_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_requests_client` FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `request_status_history` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `request_id` INT UNSIGNED NOT NULL,
+  `previous_status` VARCHAR(32) NULL,
+  `new_status` VARCHAR(32) NOT NULL,
+  `admin_user_id` INT UNSIGNED NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_request_status_history` (`request_id`, `created_at`, `id`),
+  CONSTRAINT `fk_request_status_history_request` FOREIGN KEY (`request_id`) REFERENCES `service_requests` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_request_status_history_admin` FOREIGN KEY (`admin_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `request_internal_notes` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `request_id` INT UNSIGNED NOT NULL,
+  `admin_user_id` INT UNSIGNED NULL,
+  `body` TEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_request_internal_notes` (`request_id`, `created_at`, `id`),
+  CONSTRAINT `fk_request_internal_notes_request` FOREIGN KEY (`request_id`) REFERENCES `service_requests` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_request_internal_notes_admin` FOREIGN KEY (`admin_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `request_messages` (

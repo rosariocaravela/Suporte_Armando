@@ -33,7 +33,9 @@ export function NotificationsMenu() {
             <header>
               <div>
                 <strong>As suas notificações</strong>
-                <small>{user ? "Atualizações sincronizadas" : "Inicie sessão para acompanhar"}</small>
+                <small>
+                  {user ? "Atualização automática a cada 30 segundos" : "Área administrativa"}
+                </small>
               </div>
               <button type="button" aria-label="Fechar notificações" onClick={() => setOpen(false)}>
                 ×
@@ -43,15 +45,15 @@ export function NotificationsMenu() {
             {!user ? (
               <div className="notification-empty">
                 <Icon name="bell" size={24} />
-                <strong>Entre na sua conta</strong>
-                <p>Faça login para ver atualizações dos seus pedidos e propostas.</p>
+                <strong>Acesso administrativo</strong>
+                <p>Entre como administrador para consultar as notificações.</p>
                 <a
                   href="#/entrar"
                   className="button button-primary"
                   style={{ marginTop: "14px", width: "100%" }}
                   onClick={() => setOpen(false)}
                 >
-                  Entrar na plataforma
+                  Entrar no painel
                 </a>
               </div>
             ) : notifications.length > 0 ? (
@@ -64,7 +66,7 @@ export function NotificationsMenu() {
                 {notifications.map((n) => (
                   <a
                     key={n.id}
-                    href="#/conta"
+                    href="#/administrador"
                     className={`notification-item ${n.isRead ? "" : "unread"}`}
                     onClick={() => {
                       if (!n.isRead) markNotificationRead(n.id);
@@ -84,11 +86,11 @@ export function NotificationsMenu() {
               <div className="notification-empty">
                 <Icon name="bell" size={24} />
                 <strong>Tudo em dia.</strong>
-                <p>As atualizações dos seus pedidos e propostas aparecem aqui.</p>
+                <p>As notificações dos novos pedidos e do atendimento aparecem aqui.</p>
               </div>
             )}
 
-            <footer>Atualizações em tempo real na base de dados.</footer>
+            <footer>As notificações são atualizadas periodicamente.</footer>
           </section>
         </>
       )}

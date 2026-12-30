@@ -3,14 +3,20 @@ import type { PriceItem, RequestStatus } from "@shared/types";
 import { Icon } from "../../../components/shared/Icons";
 import { requestsService } from "../../requests/services/requestsService";
 import { useApp } from "../../../context/AppContext";
-import { categoryShortLabel, formatDate, formatMoney, STATUS_META } from "../../../utils/format";
+import {
+  categoryShortLabel,
+  formatBudget,
+  formatDate,
+  formatMoney,
+  STATUS_META,
+} from "../../../utils/format";
 
 const PROGRESS_STEPS: { key: RequestStatus; label: string; minStep: number }[] = [
-  { key: "novo", label: "Registado", minStep: 1 },
+  { key: "pendente", label: "Registado", minStep: 1 },
   { key: "em_analise", label: "Em análise", minStep: 2 },
-  { key: "proposta_enviada", label: "Proposta", minStep: 3 },
-  { key: "aprovado", label: "Aprovado", minStep: 4 },
-  { key: "concluido", label: "Concluído", minStep: 6 },
+  { key: "em_atendimento", label: "Em atendimento", minStep: 3 },
+  { key: "aguardando_cliente", label: "Aguardando cliente", minStep: 4 },
+  { key: "concluido", label: "Concluído", minStep: 5 },
 ];
 
 export function WorkspacePage() {
@@ -18,28 +24,26 @@ export function WorkspacePage() {
     user,
     authReady,
     requests,
+    clients,
     notifications,
     prices,
     workspaceLoading,
     logout,
     refreshWorkspace,
-    replyRequest,
     updateRequestStatus,
+    addRequestNote,
     updateProfile,
     updatePriceItem,
     createPriceItem,
     showToast,
   } = useApp();
 
-  const [view, setView] = useState<"pedidos" | "precos" | "conta">("pedidos");
+  const [view, setView] = useState<"pedidos" | "clientes" | "precos" | "conta">("pedidos");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [searchQuery, setSearchQuery] = useState("");
-  const [replyText, setReplyText] = useState("");
-  const [quoteAmount, setQuoteAmount] = useState("");
-  const [quoteNotes, setQuoteNotes] = useState("");
-  const [includePrice, setIncludePrice] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   // Profile editor state
   const [profileName, setProfileName] = useState(user?.name || "");
@@ -74,13 +78,10 @@ export function WorkspacePage() {
     return (
       <section className="container account-guard">
         <div className="eyebrow">ÁREA RESERVADA</div>
-        <h1>Vamos entrar na sua área?</h1>
-        <p>
-          Inicie sessão para acompanhar os seus pedidos, responder a mensagens e aprovar propostas
-          guardadas na base de dados.
-        </p>
+        <h1>Acesso administrativo.</h1>
+        <p>Esta área está disponível apenas para administradores autorizados.</p>
         <a className="button button-primary" href="#/entrar">
-          Entrar ou criar conta →
+          Entrar →
         </a>
       </section>
     );
@@ -109,41 +110,18 @@ export function WorkspacePage() {
     .map((p) => p[0]?.toUpperCase())
     .join("");
 
-  async function handleSendReply(e: FormEvent<HTMLFormElement>) {
+  async function handleSaveNote(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!selected || !replyText.trim() || sending) return;
-
-    const parsedAmount = includePrice && quoteAmount ? Number(quoteAmount) : null;
-    if (
-      isAdmin &&
-      includePrice &&
-      (!parsedAmount || !Number.isFinite(parsedAmount) || parsedAmount <= 0)
-    ) {
-      showToast("Indique um valor válido para a proposta.", "error");
-      return;
-    }
-
-    setSending(true);
+    if (!selected || !noteText.trim() || savingNote) return;
+    setSavingNote(true);
     try {
-      await replyRequest(selected.id, {
-        body: replyText.trim(),
-        quotedAmount: isAdmin && includePrice ? parsedAmount : undefined,
-        quoteNotes: isAdmin && includePrice && quoteNotes.trim() ? quoteNotes.trim() : undefined,
-      });
-      setReplyText("");
-      setQuoteAmount("");
-      setQuoteNotes("");
-      setIncludePrice(false);
-      showToast(
-        isAdmin && parsedAmount
-          ? `Proposta de ${formatMoney(parsedAmount)} enviada ao cliente.`
-          : "Mensagem enviada com sucesso.",
-        "success",
-      );
+      await addRequestNote(selected.id, noteText.trim());
+      setNoteText("");
+      showToast("Nota interna guardada.", "success");
     } catch (err) {
       showToast((err as Error).message, "error");
     } finally {
-      setSending(false);
+      setSavingNote(false);
     }
   }
 
@@ -165,10 +143,10 @@ export function WorkspacePage() {
     }
   }
 
-  async function handleStatusChange(nextStatus: RequestStatus, note?: string) {
+  async function handleStatusChange(nextStatus: RequestStatus) {
     if (!selected) return;
     try {
-      await updateRequestStatus(selected.id, nextStatus, note);
+      await updateRequestStatus(selected.id, nextStatus);
       showToast(`Estado atualizado para "${STATUS_META[nextStatus].label}".`, "success");
     } catch (err) {
       showToast((err as Error).message, "error");
@@ -254,9 +232,20 @@ export function WorkspacePage() {
             className={view === "pedidos" ? "selected" : ""}
             onClick={() => setView("pedidos")}
           >
-            Pedidos e mensagens
+            Pedidos
             <span className="sidebar-count">{requests.length}</span>
           </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              className={view === "clientes" ? "selected" : ""}
+              onClick={() => setView("clientes")}
+            >
+              Clientes
+              <span className="sidebar-count">{clients.length}</span>
+            </button>
+          )}
 
           {isAdmin && (
             <button
@@ -276,12 +265,6 @@ export function WorkspacePage() {
             A minha conta
           </button>
 
-          {!isAdmin && (
-            <a href="#/solicitar" className="sidebar-cta-link">
-              Solicitar serviço
-            </a>
-          )}
-
           <div className="dashboard-sidebar-footer">
             <span className="sidebar-avatar">{initials || "ST"}</span>
             <div>
@@ -297,11 +280,9 @@ export function WorkspacePage() {
               <div className="eyebrow">
                 {isAdmin ? "GESTÃO SUPORTE-TRABALHOS" : "ÁREA DO CLIENTE"}
               </div>
-              <h1>{isAdmin ? "Tudo o que precisa, num só lugar." : `Olá, ${user.name}.`}</h1>
+              <h1>Gestão centralizada do atendimento.</h1>
               <p>
-                {isAdmin
-                  ? "Analise pedidos, envie propostas e acompanhe a execução em tempo real."
-                  : "Os seus pedidos, mensagens e propostas, guardados na sua conta."}
+                Analise pedidos, acompanhe o histórico e mantenha os dados dos clientes organizados.
               </p>
             </div>
 
@@ -335,22 +316,64 @@ export function WorkspacePage() {
               <strong>{requests.length}</strong>
             </div>
             <div>
-              <span>Em análise / novos</span>
+              <span>Novos pedidos</span>
               <strong>
-                {requests.filter((r) => ["novo", "em_analise"].includes(r.status)).length}
+                {
+                  notifications.filter(
+                    (notification) =>
+                      !notification.isRead && notification.title.startsWith("Novo pedido"),
+                  ).length
+                }
               </strong>
             </div>
             <div>
-              <span>{isAdmin ? "Propostas ativas" : "Propostas recebidas"}</span>
-              <strong>{requests.filter((r) => r.quotedAmount !== null).length}</strong>
+              <span>Pendentes</span>
+              <strong>{requests.filter((request) => request.status === "pendente").length}</strong>
             </div>
             <div>
-              <span>Notificações por ler</span>
-              <strong>{notifications.filter((n) => !n.isRead).length}</strong>
+              <span>Em atendimento</span>
+              <strong>
+                {requests.filter((request) => request.status === "em_atendimento").length}
+              </strong>
+            </div>
+            <div>
+              <span>Concluídos</span>
+              <strong>{requests.filter((request) => request.status === "concluido").length}</strong>
+            </div>
+            <div>
+              <span>Cancelados</span>
+              <strong>{requests.filter((request) => request.status === "cancelado").length}</strong>
             </div>
           </div>
 
-          {view === "conta" ? (
+          {view === "clientes" && isAdmin ? (
+            <section className="client-list-panel">
+              <header>
+                <h2>Clientes</h2>
+                <p>Dados de contacto e pedidos submetidos através do formulário público.</p>
+              </header>
+              {clients.length === 0 ? (
+                <p className="inbox-empty">Ainda não existem clientes registados.</p>
+              ) : (
+                <div className="client-list">
+                  {clients.map((client) => (
+                    <article key={client.id}>
+                      <div>
+                        <strong>{client.name}</strong>
+                        <a href={`mailto:${client.email}`}>{client.email}</a>
+                        {client.phone && <a href={`tel:${client.phone}`}>{client.phone}</a>}
+                      </div>
+                      <span>{client.requestCount} pedido(s)</span>
+                      <small>
+                        Último pedido:{" "}
+                        {client.latestRequestAt ? formatDate(client.latestRequestAt) : "—"}
+                      </small>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : view === "conta" ? (
             <div className="workspace-profile">
               <h2>Dados da sua conta</h2>
               <p>
@@ -527,12 +550,12 @@ export function WorkspacePage() {
                     className="inbox-filter-select"
                   >
                     <option value="todos">Todos os estados</option>
-                    <option value="novo">Novos pedidos</option>
+                    <option value="pendente">Pendentes</option>
                     <option value="em_analise">Em análise</option>
-                    <option value="proposta_enviada">Proposta disponível</option>
-                    <option value="aprovado">Aprovados</option>
-                    <option value="em_execucao">Em execução</option>
+                    <option value="em_atendimento">Em atendimento</option>
+                    <option value="aguardando_cliente">Aguardando cliente</option>
                     <option value="concluido">Concluídos</option>
+                    <option value="cancelado">Cancelados</option>
                   </select>
                 </div>
 
@@ -548,7 +571,7 @@ export function WorkspacePage() {
                     </div>
                   ) : (
                     filteredRequests.map((r) => {
-                      const meta = STATUS_META[r.status] || STATUS_META.novo;
+                      const meta = STATUS_META[r.status] || STATUS_META.pendente;
                       return (
                         <button
                           type="button"
@@ -556,10 +579,7 @@ export function WorkspacePage() {
                           className={selected?.id === r.id ? "selected" : ""}
                           onClick={() => {
                             setSelectedId(r.id);
-                            setReplyText("");
-                            setQuoteAmount("");
-                            setQuoteNotes("");
-                            setIncludePrice(false);
+                            setNoteText("");
                           }}
                         >
                           <small>
@@ -602,13 +622,12 @@ export function WorkspacePage() {
                             value={selected.status}
                             onChange={(e) => handleStatusChange(e.target.value as RequestStatus)}
                           >
-                            <option value="novo">Novo pedido</option>
+                            <option value="pendente">Pendente</option>
                             <option value="em_analise">Em análise</option>
-                            <option value="proposta_enviada">Proposta enviada</option>
-                            <option value="aprovado">Aprovado</option>
-                            <option value="em_execucao">Em execução</option>
+                            <option value="em_atendimento">Em atendimento</option>
+                            <option value="aguardando_cliente">Aguardando cliente</option>
                             <option value="concluido">Concluído</option>
-                            <option value="recusado">Arquivado</option>
+                            <option value="cancelado">Cancelado</option>
                           </select>
                         </label>
                       ) : (
@@ -620,7 +639,7 @@ export function WorkspacePage() {
                       )}
                     </div>
 
-                    {selected.status !== "recusado" && (
+                    {selected.status !== "cancelado" && (
                       <div className="progress-stepper" aria-label="Progresso do pedido">
                         {PROGRESS_STEPS.map((st) => {
                           const currentStep = STATUS_META[selected.status]?.step ?? 1;
@@ -653,166 +672,80 @@ export function WorkspacePage() {
                     )}
                   </header>
 
+                  {selected.estimatedBudget !== null && (
+                    <p className="request-budget">
+                      Orçamento indicado pelo cliente:{" "}
+                      <strong>{formatBudget(selected.estimatedBudget)}</strong>
+                    </p>
+                  )}
+
                   <div className="conversation-messages">
-                    {selected.messages.map((m) => (
-                      <article
-                        className={m.senderRole === "admin" ? "from-admin" : "from-client"}
-                        key={m.id}
-                      >
+                    {selected.messages.map((message) => (
+                      <article className="from-client" key={message.id}>
                         <div className="message-meta">
-                          <small>{m.senderName}</small>
-                          <time>{formatDate(m.createdAt)}</time>
+                          <small>Descrição enviada pelo cliente</small>
+                          <time>{formatDate(message.createdAt)}</time>
                         </div>
-                        <p>{m.body}</p>
-                        {m.quotedAmountSnapshot !== null && (
-                          <div className="message-quote-tag">
-                            Proposta incluída:{" "}
-                            <strong>{formatMoney(m.quotedAmountSnapshot)}</strong>
-                          </div>
-                        )}
+                        <p>{message.body}</p>
                       </article>
                     ))}
                   </div>
 
-                  {selected.quotedAmount !== null ? (
-                    <div className="shared-quote">
-                      <div>
-                        <span>PROPOSTA PREPARADA PELA EQUIPA</span>
-                        <strong>{formatMoney(selected.quotedAmount)}</strong>
-                        {selected.quoteNotes && (
-                          <p className="quote-notes">{selected.quoteNotes}</p>
-                        )}
-                        <p>Âmbito e condições descritos na conversa acima.</p>
-                      </div>
-                      {!isAdmin && selected.status === "proposta_enviada" && (
-                        <div className="quote-client-actions">
-                          <button
-                            type="button"
-                            className="button button-primary"
-                            onClick={() =>
-                              handleStatusChange(
-                                "aprovado",
-                                "Aprovo a proposta apresentada. Podemos avançar com os próximos passos.",
-                              )
-                            }
-                          >
-                            Aprovar proposta ✓
-                          </button>
-                          <button
-                            type="button"
-                            className="button button-secondary"
-                            onClick={() =>
-                              handleStatusChange(
-                                "em_analise",
-                                "Gostaria de solicitar um pequeno ajuste ou esclarecimento sobre esta proposta.",
-                              )
-                            }
-                          >
-                            Pedir revisão
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    !isAdmin && (
-                      <div className="waiting-quote">
-                        <strong>A proposta ainda está em preparação.</strong>
-                        <p>
-                          Assim que a equipa avaliar o pedido e definir o orçamento, o valor
-                          aparecerá aqui e receberá uma notificação.
-                        </p>
-                      </div>
-                    )
-                  )}
+                  <section className="request-history">
+                    <h3>Histórico de estados</h3>
+                    {selected.statusHistory.map((item) => (
+                      <article key={item.id}>
+                        <strong>
+                          {item.previousStatus
+                            ? STATUS_META[item.previousStatus].label
+                            : "Pedido criado"}{" "}
+                          → {STATUS_META[item.newStatus].label}
+                        </strong>
+                        <small>
+                          {item.adminName ? `${item.adminName} · ` : ""}
+                          {formatDate(item.createdAt)}
+                        </small>
+                      </article>
+                    ))}
+                  </section>
 
-                  <form onSubmit={handleSendReply} className="conversation-reply">
+                  <section className="request-history">
+                    <h3>Observações internas</h3>
+                    {selected.internalNotes.map((note) => (
+                      <article key={note.id}>
+                        <p>{note.body}</p>
+                        <small>
+                          {note.adminName ? `${note.adminName} · ` : ""}
+                          {formatDate(note.createdAt)}
+                        </small>
+                      </article>
+                    ))}
+                    {selected.internalNotes.length === 0 && (
+                      <p className="internal-note-empty">Ainda não existem observações.</p>
+                    )}
+                  </section>
+
+                  <form onSubmit={handleSaveNote} className="conversation-reply">
                     <label>
-                      {isAdmin ? "Responder ao cliente" : "Enviar mensagem"}
+                      Nova observação interna
                       <textarea
-                        value={replyText}
-                        onChange={(e) => setReplyText(e.target.value)}
+                        value={noteText}
+                        onChange={(event) => setNoteText(event.target.value)}
                         required
                         maxLength={3000}
                         rows={3}
-                        placeholder={
-                          isAdmin
-                            ? "Explique o serviço, prazo, condições e próximos passos…"
-                            : "Acrescente informações ou esclarecimentos sobre o seu pedido…"
-                        }
+                        placeholder="Escreva uma nota visível apenas à equipa administrativa."
                       />
                     </label>
-
-                    {isAdmin && (
-                      <div className="admin-quote-input">
-                        <label className="include-price">
-                          <input
-                            type="checkbox"
-                            checked={includePrice}
-                            onChange={(e) => setIncludePrice(e.target.checked)}
-                          />
-                          Incluir ou atualizar proposta de valor (€)
-                        </label>
-                        {includePrice && (
-                          <div className="admin-quote-fields">
-                            <label>
-                              Valor da proposta (€)
-                              <input
-                                type="number"
-                                min=".01"
-                                step=".01"
-                                value={quoteAmount}
-                                onChange={(e) => setQuoteAmount(e.target.value)}
-                                required
-                                placeholder={
-                                  selected.category === "digital" ? "Ex.: 450" : "Ex.: 35"
-                                }
-                              />
-                            </label>
-                            <label>
-                              Usar referência da tabela
-                              <select
-                                aria-label="Usar valor da tabela interna"
-                                value=""
-                                onChange={(e) => setQuoteAmount(e.target.value)}
-                              >
-                                <option value="">Selecionar serviço…</option>
-                                {prices
-                                  .filter((p) => p.valueEur !== null)
-                                  .map((p) => (
-                                    <option key={p.id} value={p.valueEur!}>
-                                      {p.name} · {formatMoney(p.valueEur!)} / {p.unit}
-                                    </option>
-                                  ))}
-                              </select>
-                            </label>
-                            <label className="quote-notes-field">
-                              Notas da proposta (opcional)
-                              <input
-                                value={quoteNotes}
-                                onChange={(e) => setQuoteNotes(e.target.value)}
-                                placeholder="Ex.: Inclui instalação, configuração e 30 dias de apoio."
-                                maxLength={400}
-                              />
-                            </label>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <button className="button button-primary" type="submit" disabled={sending}>
-                      {sending
-                        ? "A enviar…"
-                        : isAdmin && includePrice
-                          ? "Enviar resposta e proposta"
-                          : "Enviar mensagem"}{" "}
-                      →
+                    <button className="button button-primary" type="submit" disabled={savingNote}>
+                      {savingNote ? "A guardar…" : "Guardar observação"} →
                     </button>
                   </form>
                 </div>
               ) : (
                 <div className="request-conversation empty-thread">
                   <h2>Selecione um pedido</h2>
-                  <p>Escolha um pedido na lista ao lado ou crie um novo pedido de serviço.</p>
+                  <p>Escolha um pedido na lista para consultar os dados e o histórico.</p>
                 </div>
               )}
             </div>

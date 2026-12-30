@@ -1,9 +1,6 @@
 export const API_ENDPOINTS = {
   auth: {
     login: "/api/auth/login",
-    register: "/api/auth/register",
-    resendVerification: "/api/auth/resend-verification",
-    verifyEmail: "/api/auth/verify-email",
     syncProfile: "/api/auth/profile/sync",
     me: "/api/auth/me",
   },
@@ -11,17 +8,21 @@ export const API_ENDPOINTS = {
     services: "/api/catalog/services",
     projects: "/api/catalog/projects",
     prices: "/api/catalog/prices",
+    internalPrices: "/api/catalog/prices/internal",
     price: (id: number) => `/api/catalog/prices/${id}`,
   },
   requests: {
     collection: "/api/requests",
-    messages: (id: number) => `/api/requests/${id}/messages`,
+    notes: (id: number) => `/api/requests/${id}/notes`,
     status: (id: number) => `/api/requests/${id}/status`,
     attachment: (id: number) => `/api/requests/${id}/attachment`,
   },
   notifications: {
     collection: "/api/notifications",
     read: "/api/notifications/read",
+  },
+  clients: {
+    collection: "/api/clients",
   },
   demos: {
     state: "/api/demo/state",

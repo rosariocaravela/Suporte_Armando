@@ -11,6 +11,7 @@ import requestRoutes from "./modules/requests/requests.routes.js";
 import notificationRoutes from "./modules/notifications/notifications.routes.js";
 import demoRoutes from "./modules/demos/demos.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
+import clientsRoutes from "./modules/clients/clients.routes.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { pool } from "./database/connection.js";
 import { HttpError } from "./utils/httpError.js";
@@ -45,6 +46,7 @@ export function createApp() {
 
   app.use("/api/auth", config.authProvider === "supabase" ? supabaseAuthRoutes : authRoutes);
   app.use("/api/auth", usersRoutes);
+  app.use("/api/clients", clientsRoutes);
   app.use("/api/catalog", catalogRoutes);
   app.use("/api/requests", requestRoutes);
   app.use("/api/notifications", notificationRoutes);

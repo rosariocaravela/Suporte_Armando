@@ -9,6 +9,7 @@ import {
 } from "react";
 import type {
   NotificationItem,
+  ClientSummary,
   PortfolioProject,
   PriceItem,
   RequestStatus,
@@ -24,6 +25,7 @@ import { authErrorMessage } from "../features/auth/services/authErrors";
 import { catalogService } from "../features/catalog/services/catalogService";
 import { notificationsService } from "../features/notifications/services/notificationsService";
 import { requestsService } from "../features/requests/services/requestsService";
+import { clientsService } from "../features/workspace/services/clientsService";
 
 export interface ToastMessage {
   id: number;
@@ -40,20 +42,13 @@ interface AppContextValue {
   projects: PortfolioProject[];
   prices: PriceItem[];
   requests: ServiceRequestItem[];
+  clients: ClientSummary[];
   notifications: NotificationItem[];
   toasts: ToastMessage[];
   passwordRecoveryReady: boolean;
   showToast: (text: string, type?: ToastMessage["type"]) => void;
   dismissToast: (id: number) => void;
   login: (email: string, password: string) => Promise<UserProfile>;
-  register: (payload: {
-    name: string;
-    email: string;
-    phone?: string;
-    password: string;
-  }) => Promise<boolean>;
-  verifySignupOtp: (email: string, token: string) => Promise<UserProfile>;
-  resendSignupOtp: (email: string) => Promise<void>;
   requestPasswordRecovery: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -61,20 +56,8 @@ interface AppContextValue {
   refreshWorkspace: () => Promise<void>;
   refreshCatalog: (includeInternal?: boolean) => Promise<void>;
   submitRequest: (formData: FormData) => Promise<ServiceRequestItem>;
-  replyRequest: (
-    id: number,
-    payload: {
-      body: string;
-      quotedAmount?: number | null;
-      quoteNotes?: string | null;
-      status?: RequestStatus;
-    },
-  ) => Promise<ServiceRequestItem>;
-  updateRequestStatus: (
-    id: number,
-    status: RequestStatus,
-    note?: string,
-  ) => Promise<ServiceRequestItem>;
+  updateRequestStatus: (id: number, status: RequestStatus) => Promise<ServiceRequestItem>;
+  addRequestNote: (id: number, body: string) => Promise<ServiceRequestItem>;
   markNotificationRead: (id?: number) => Promise<void>;
   updatePriceItem: (
     id: number,
@@ -115,6 +98,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<PortfolioProject[]>([]);
   const [prices, setPrices] = useState<PriceItem[]>([]);
   const [requests, setRequests] = useState<ServiceRequestItem[]>([]);
+  const [clients, setClients] = useState<ClientSummary[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const profileSyncPromise = useRef<Promise<UserProfile> | null>(null);
@@ -152,16 +136,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshWorkspace = useCallback(async () => {
     if (!(await getAuthAccessToken())) {
       setRequests([]);
+      setClients([]);
       setNotifications([]);
       return;
     }
     setWorkspaceLoading(true);
     try {
-      const [reqRes, notifRes] = await Promise.all([
+      const [reqRes, clientRes, notifRes] = await Promise.all([
         requestsService.list(),
+        clientsService.list(),
         notificationsService.list(),
       ]);
       setRequests(reqRes.requests);
+      setClients(clientRes.clients);
       setNotifications(notifRes.notifications);
     } catch (err) {
       console.error("Failed to refresh workspace:", err);
@@ -170,14 +157,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const refreshNotifications = useCallback(async () => {
+    if (!(await getAuthAccessToken())) return;
+    const response = await notificationsService.list();
+    setNotifications(response.notifications);
+  }, []);
+
   const loadSupabaseProfile = useCallback(async () => {
     if (profileSyncPromise.current) return profileSyncPromise.current;
 
     const request = (async () => {
-      const { user: profile } = await authService.syncProfile();
-      setUser(profile);
-      await refreshWorkspace();
-      return profile;
+      try {
+        const { user: profile } = await authService.syncProfile();
+        if (profile.role !== "admin") {
+          throw new Error("Esta conta não está autorizada a aceder à área administrativa.");
+        }
+        setUser(profile);
+        await refreshWorkspace();
+        return profile;
+      } catch (error) {
+        const { error: signOutError } = await getSupabaseClient().auth.signOut();
+        if (signOutError) {
+          console.error("Failed to clear unauthorized Supabase session:", signOutError);
+        }
+        throw error;
+      }
     })();
     profileSyncPromise.current = request;
     void request.then(
@@ -196,6 +200,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshCatalog, user?.role]);
 
   useEffect(() => {
+    if (user?.role !== "admin") return;
+    const intervalId = window.setInterval(() => {
+      void refreshNotifications().catch((error: unknown) => {
+        console.error("Failed to refresh admin notifications:", error);
+      });
+    }, 30_000);
+    return () => window.clearInterval(intervalId);
+  }, [refreshNotifications, user?.role]);
+
+  useEffect(() => {
     if (authProvider === "legacy") {
       async function restoreLegacySession() {
         const token = getStoredToken();
@@ -205,6 +219,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         try {
           const { user: restoredUser } = await authService.me();
+          if (restoredUser.role !== "admin") {
+            setStoredToken(null);
+            setAuthReady(true);
+            return;
+          }
           setUser(restoredUser);
           await refreshWorkspace();
         } catch {
@@ -242,6 +261,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_OUT") {
         setUser(null);
         setRequests([]);
+        setClients([]);
         setNotifications([]);
         setPasswordRecoveryReady(false);
         sessionStorage.removeItem("st_password_recovery_ready");
@@ -256,10 +276,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_IN" && session) {
         window.setTimeout(() => {
           if (!active) return;
-          void loadSupabaseProfile().catch((error: unknown) => {
-            console.error("Failed to synchronize Supabase profile:", error);
-            showToast("Não foi possível carregar o perfil da conta.", "error");
-          });
+          void loadSupabaseProfile()
+            .then(() => {
+              sessionStorage.removeItem("st_pending_verification_email");
+              window.location.hash = "/administrador";
+            })
+            .catch((error: unknown) => {
+              console.error("Failed to synchronize Supabase profile:", error);
+              showToast("Não foi possível carregar o perfil da conta.", "error");
+            });
         }, 0);
       }
     });
@@ -298,61 +323,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     const res = await authService.login(email, password);
+    if (res.user.role !== "admin") {
+      throw new Error("Esta conta não está autorizada a aceder à área administrativa.");
+    }
     setStoredToken(res.token);
     setUser(res.user);
     await refreshWorkspace();
     showToast(`Bem-vindo, ${res.user.name}.`, "success");
     return res.user;
-  }
-
-  async function register(payload: {
-    name: string;
-    email: string;
-    phone?: string;
-    password: string;
-  }): Promise<boolean> {
-    if (authProvider === "supabase") {
-      const { data, error } = await getSupabaseClient().auth.signUp({
-        email: payload.email.trim().toLowerCase(),
-        password: payload.password,
-        options: {
-          data: {
-            full_name: payload.name.trim(),
-            phone: payload.phone?.trim() || null,
-          },
-        },
-      });
-      if (error) throw new Error(authErrorMessage(error));
-      return Boolean(data.user && data.user.identities?.length !== 0);
-    }
-
-    await authService.register(payload);
-    showToast("Conta criada. Confirme o seu email para iniciar sessão.", "success");
-    return false;
-  }
-
-  async function verifySignupOtp(email: string, token: string): Promise<UserProfile> {
-    const { data, error } = await getSupabaseClient().auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token,
-      type: "email",
-    });
-    if (error) throw new Error(authErrorMessage(error));
-    if (!data.session || !data.user?.email_confirmed_at) {
-      throw new Error("Não foi possível confirmar o código. Solicite um novo código.");
-    }
-
-    const profile = await loadSupabaseProfile();
-    showToast(`Bem-vindo, ${profile.name}.`, "success");
-    return profile;
-  }
-
-  async function resendSignupOtp(email: string): Promise<void> {
-    const { error } = await getSupabaseClient().auth.resend({
-      type: "signup",
-      email: email.trim().toLowerCase(),
-    });
-    if (error) throw new Error(authErrorMessage(error));
   }
 
   async function requestPasswordRecovery(email: string): Promise<void> {
@@ -390,6 +368,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     setUser(null);
     setRequests([]);
+    setClients([]);
     setNotifications([]);
     showToast("Sessão terminada.", "info");
   }
@@ -408,28 +387,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return res.request;
   }
 
-  async function replyRequest(
+  async function updateRequestStatus(
     id: number,
-    payload: {
-      body: string;
-      quotedAmount?: number | null;
-      quoteNotes?: string | null;
-      status?: RequestStatus;
-    },
+    status: RequestStatus,
   ): Promise<ServiceRequestItem> {
-    const res = await requestsService.reply(id, payload);
+    const res = await requestsService.updateStatus(id, status);
     setRequests((prev) => prev.map((r) => (r.id === id ? res.request : r)));
     await refreshWorkspace();
     return res.request;
   }
 
-  async function updateRequestStatus(
-    id: number,
-    status: RequestStatus,
-    note?: string,
-  ): Promise<ServiceRequestItem> {
-    const res = await requestsService.updateStatus(id, status, note);
-    setRequests((prev) => prev.map((r) => (r.id === id ? res.request : r)));
+  async function addRequestNote(id: number, body: string): Promise<ServiceRequestItem> {
+    const res = await requestsService.addInternalNote(id, body);
+    setRequests((prev) => prev.map((request) => (request.id === id ? res.request : request)));
     await refreshWorkspace();
     return res.request;
   }
@@ -481,14 +451,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         projects,
         prices,
         requests,
+        clients,
         notifications,
         toasts,
         showToast,
         dismissToast,
         login,
-        register,
-        verifySignupOtp,
-        resendSignupOtp,
         requestPasswordRecovery,
         updatePassword,
         logout,
@@ -496,8 +464,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshWorkspace,
         refreshCatalog,
         submitRequest,
-        replyRequest,
         updateRequestStatus,
+        addRequestNote,
         markNotificationRead,
         updatePriceItem,
         createPriceItem,

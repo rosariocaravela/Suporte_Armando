@@ -8,21 +8,6 @@ export const authService = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-  register: (payload: { name: string; email: string; phone?: string; password: string }) =>
-    apiFetch<{ verificationRequired: true; message: string }>(API_ENDPOINTS.auth.register, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  resendVerification: (email: string) =>
-    apiFetch<{ message: string }>(API_ENDPOINTS.auth.resendVerification, {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    }),
-  verifyEmail: (token: string) =>
-    apiFetch<{ ok: true; message: string }>(API_ENDPOINTS.auth.verifyEmail, {
-      method: "POST",
-      body: JSON.stringify({ token }),
-    }),
   syncProfile: () =>
     apiFetch<{ user: UserProfile }>(API_ENDPOINTS.auth.syncProfile, {
       method: "POST",

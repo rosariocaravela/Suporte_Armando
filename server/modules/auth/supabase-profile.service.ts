@@ -6,31 +6,17 @@ import {
   getMysqlUserIdForSupabaseUser,
   linkSupabaseUserToMysqlProfile,
 } from "../../auth/supabase.js";
-import { isMysqlDuplicateEntry } from "./supabase-profile.utils.js";
 import * as repository from "./auth.repository.js";
 import { toUserProfile } from "./auth.service.js";
-import { normalizePhoneNumber } from "../../../shared/phone.js";
-
-function metadataString(user: User, key: string): string | null {
-  const value = user.user_metadata[key];
-  return typeof value === "string" ? value.trim() || null : null;
-}
-
-function getProfileName(user: User): string {
-  const metadataName = metadataString(user, "full_name") || metadataString(user, "name");
-  if (metadataName && metadataName.length <= 120) return metadataName;
-  return user.email?.split("@")[0]?.slice(0, 120) || "Cliente";
-}
-
-function getProfilePhone(user: User): string | null {
-  const phone = metadataString(user, "phone");
-  return phone ? normalizePhoneNumber(phone) : null;
-}
 
 async function readProfile(userId: number): Promise<UserProfile> {
   const profile = await findProfileById(userId);
   if (!profile) throw new HttpError(409, "O perfil da conta não está disponível.");
-  return toUserProfile(profile);
+  const userProfile = toUserProfile(profile);
+  if (userProfile.role !== "admin") {
+    throw new HttpError(403, "Esta conta não está autorizada a aceder à área administrativa.");
+  }
+  return userProfile;
 }
 
 export async function syncVerifiedSupabaseProfile(user: User): Promise<UserProfile> {
@@ -42,30 +28,11 @@ export async function syncVerifiedSupabaseProfile(user: User): Promise<UserProfi
   if (mappedUserId) return readProfile(mappedUserId);
 
   const email = user.email.trim().toLowerCase();
-  let mysqlUser = await repository.findUserByEmail(email);
-  let mysqlUserId: number;
-
-  if (mysqlUser) {
-    mysqlUserId = Number(mysqlUser.id);
-    if (Number(mysqlUser.email_verified) !== 1) {
-      await repository.markEmailVerified(mysqlUserId);
-    }
-  } else {
-    try {
-      mysqlUserId = await repository.addSupabaseUser(
-        getProfileName(user),
-        email,
-        getProfilePhone(user),
-      );
-    } catch (error) {
-      if (!isMysqlDuplicateEntry(error)) throw error;
-      mysqlUser = await repository.findUserByEmail(email);
-      if (!mysqlUser) throw error;
-      mysqlUserId = Number(mysqlUser.id);
-    }
+  const mysqlUser = await repository.findUserByEmail(email);
+  if (!mysqlUser || mysqlUser.role !== "admin") {
+    throw new HttpError(403, "Esta conta não está autorizada a aceder à área administrativa.");
   }
-
-  await repository.linkRequestsForVerifiedUser(mysqlUserId, email);
+  const mysqlUserId = Number(mysqlUser.id);
 
   try {
     await linkSupabaseUserToMysqlProfile(user.id, mysqlUserId);

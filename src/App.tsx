@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApplicationDemo } from "./features/demos/components/Applications";
 import { AuthPage } from "./features/auth/components/AuthPage";
-import { VerifyEmailPage } from "./features/auth/components/VerifyEmailPage";
 import { PasswordResetPage } from "./features/auth/components/PasswordResetPage";
 import { ContactRequestPage } from "./features/requests/components/ContactRequestPage";
 import { PortfolioPage } from "./features/catalog/components/PortfolioPage";
@@ -9,6 +8,7 @@ import { PricesPage } from "./features/catalog/components/PricesPage";
 import { ProjectDetailPage } from "./features/catalog/components/ProjectDetailPage";
 import { ServiceDetailPage } from "./features/catalog/components/ServiceDetailPage";
 import { ServicesPage } from "./features/catalog/components/ServicesPage";
+import { getSystemDemoTitle, SystemDemoPage } from "./features/systems/components/SystemDemoPage";
 import { WorkspacePage } from "./features/workspace/components/WorkspacePage";
 import { Footer } from "./components/layout/Footer";
 import { Header } from "./components/layout/Header";
@@ -33,12 +33,12 @@ const routeTitles: Record<string, string> = {
   servicos: "Serviços",
   precos: "Preços",
   portfolio: "Portfólio",
+  sistema: "Demonstração do sistema",
   sobre: "Sobre nós",
   contactos: "Contactos",
   solicitar: "Solicitar serviço",
-  entrar: "Entrar",
-  cadastro: "Criar conta",
-  "verificar-email": "Confirmar email",
+  entrar: "Área administrativa",
+  cadastro: "Área administrativa",
   "recuperar-palavra-passe": "Recuperar palavra-passe",
   "redefinir-palavra-passe": "Definir palavra-passe",
   conta: "Minha área",
@@ -70,13 +70,16 @@ function Site() {
   }, []);
 
   useEffect(() => {
-    const label = routeTitles[route] || "Soluções à sua medida";
+    const label =
+      route === "sistema"
+        ? getSystemDemoTitle(id) || routeTitles[route]
+        : routeTitles[route] || "Soluções à sua medida";
     document.title = `${label} — Suporte-Trabalhos`;
-  }, [route]);
+  }, [id, route]);
 
   useEffect(() => {
-    if (isWorkspaceRoute && authReady && !user) {
-      window.location.hash = "/";
+    if (isWorkspaceRoute && authReady && user?.role !== "admin") {
+      window.location.hash = "/entrar";
     }
   }, [authReady, isWorkspaceRoute, user]);
 
@@ -142,7 +145,9 @@ function Site() {
       ? "servicos"
       : route === "projeto" || route === "demo"
         ? "portfolio"
-        : route;
+        : route === "sistema"
+          ? "portfolio"
+          : route;
 
   const demoProject = projects.find((p) => p.id === id);
 
@@ -173,6 +178,8 @@ function Site() {
           <PricesPage />
         ) : route === "portfolio" ? (
           <PortfolioPage />
+        ) : route === "sistema" ? (
+          <SystemDemoPage id={id} />
         ) : route === "demo" ? (
           demoProject ? (
             <ApplicationDemo key={id} type={demoProject.demoType} name={demoProject.name} id={id} />
@@ -187,8 +194,6 @@ function Site() {
           <ContactRequestPage />
         ) : route === "entrar" || route === "cadastro" || route === "recuperar-palavra-passe" ? (
           <AuthPage key={route} />
-        ) : route === "verificar-email" ? (
-          <VerifyEmailPage key={query} query={query} />
         ) : route === "redefinir-palavra-passe" ? (
           <PasswordResetPage />
         ) : route === "proposta" || route === "conta" || route === "administrador" ? (
@@ -210,8 +215,8 @@ function Site() {
             </button>
             <strong>Precisa de apoio rápido?</strong>
             <p>
-              Envie o seu pedido através do formulário para receber uma proposta e acompanhar tudo
-              na sua área de cliente.
+              Envie o seu pedido através do formulário. A equipa analisará a necessidade e entrará
+              em contacto consigo.
             </p>
             <a href="#/solicitar" onClick={() => setWhatsapp(false)}>
               Solicitar serviço <Icon size={15} />

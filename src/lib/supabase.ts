@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { authProvider } from "../config/auth";
+import { createSupabaseAuthStorage } from "./supabaseStorage";
 
 let client: SupabaseClient | null = null;
 
@@ -23,7 +24,7 @@ export function getSupabaseClient(): SupabaseClient {
         detectSessionInUrl: true,
         flowType: "pkce",
         persistSession: true,
-        storage: window.sessionStorage,
+        storage: createSupabaseAuthStorage(window.sessionStorage, window.localStorage),
       },
     });
   }

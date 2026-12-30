@@ -10,7 +10,7 @@ export function ServiceDetailPage({ id }: { id: string }) {
   if (catalogLoading && !service) {
     return (
       <section className="container not-found">
-        <div className="eyebrow">SERVIÇOS</div>
+        <div className="eyebrow">SERVIÇO`S</div>
         <h1>A carregar detalhes do serviço…</h1>
       </section>
     );

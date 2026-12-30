@@ -8,12 +8,7 @@ const LEGACY_SCHEMA_VERSION = "0000-existing-schema";
 const REQUIRED_MIGRATION = "0001_email-verification.sql";
 
 function hasMysqlCode(error: unknown, code: string): boolean {
-  return (
-    error !== null &&
-    typeof error === "object" &&
-    "code" in error &&
-    error.code === code
-  );
+  return error !== null && typeof error === "object" && "code" in error && error.code === code;
 }
 
 export async function assertMigrationsApplied(): Promise<void> {
@@ -45,7 +40,7 @@ export async function runMigrations(): Promise<void> {
   try {
     await connection.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
-        version VARCHAR(255) NOT NULL PRIMARY KEY,
+        version VARCHAR(191) NOT NULL PRIMARY KEY,
         applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);

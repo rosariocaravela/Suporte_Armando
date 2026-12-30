@@ -3,11 +3,17 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import multer from "multer";
 import { config } from "../../config/env.js";
-import { optionalAuth, requireAuth } from "../../middlewares/authenticate.js";
+import { createRateLimiter } from "../../middlewares/rateLimiter.js";
+import { requireAuth } from "../../middlewares/authenticate.js";
+import { requireAdmin } from "../../middlewares/authorize.js";
 import { HttpError } from "../../utils/httpError.js";
 import * as controller from "./requests.controller.js";
 
 const router = Router();
+const publicRequestRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 5,
+});
 const fileExtensions: Record<string, string> = {
   "application/pdf": ".pdf",
   "image/jpeg": ".jpg",
@@ -67,16 +73,16 @@ const validateUploadedFile: RequestHandler = async (req, _res, next) => {
   }
 };
 
-router.get("/", requireAuth, controller.getRequests);
+router.get("/", requireAuth, requireAdmin, controller.getRequests);
 router.post(
   "/",
-  optionalAuth,
+  publicRequestRateLimit,
   upload.single("attachment"),
   validateUploadedFile,
   controller.createRequest,
 );
-router.get("/:id/attachment", requireAuth, controller.getAttachment);
-router.post("/:id/messages", requireAuth, controller.replyToRequest);
-router.patch("/:id/status", requireAuth, controller.updateRequestStatus);
+router.get("/:id/attachment", requireAuth, requireAdmin, controller.getAttachment);
+router.post("/:id/notes", requireAuth, requireAdmin, controller.createInternalNote);
+router.patch("/:id/status", requireAuth, requireAdmin, controller.updateRequestStatus);
 
 export default router;

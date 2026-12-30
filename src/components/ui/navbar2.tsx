@@ -6,11 +6,12 @@ import {
   BarChart3,
   ChevronDown,
   Code,
-  Database,
+  CreditCard,
+  Headset,
   LifeBuoy,
   Menu,
   Monitor,
-  Sparkles,
+  Store,
   UserRound,
   Wrench,
   X,
@@ -105,38 +106,32 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
     featureHref: "#/portfolio",
     columns: [
       {
-        eyebrow: "DEMONSTRAÇÕES",
+        eyebrow: "NOSSOS SISTEMAS",
         links: [
           {
-            label: "Papelaria+",
-            description: "Vendas e gestão de stock.",
-            href: "#/demo/gestock",
-            icon: Database,
-            badge: "Interativa",
+            label: "Atendimento ao Cliente",
+            description:
+              "Gestão de clientes, solicitações, suporte e acompanhamento de atendimentos.",
+            href: "#/sistema/atendimento-cliente",
+            icon: Headset,
           },
           {
-            label: "Dia a Dia",
-            description: "Agenda e marcação de serviços.",
-            href: "#/demo/agenda-mais",
-            icon: Monitor,
+            label: "Loja de Venda",
+            description: "Gestão de produtos, vendas, stock e acompanhamento de pedidos.",
+            href: "#/sistema/loja-venda",
+            icon: Store,
           },
           {
-            label: "Florir",
-            description: "Encomendas e acompanhamento.",
-            href: "#/demo/essencia",
-            icon: Sparkles,
+            label: "Plataforma de Assinaturas",
+            description: "Gestão de planos, subscrições, pagamentos e clientes.",
+            href: "#/sistema/assinaturas",
+            icon: CreditCard,
           },
         ],
       },
       {
         eyebrow: "EXPLORAR",
         links: [
-          {
-            label: "Ver todo o portfólio",
-            description: "Projectos e exemplos de trabalho.",
-            href: "#/portfolio",
-            icon: Code,
-          },
           {
             label: "Conhecer a equipa",
             description: "Saiba mais sobre a nossa forma de trabalhar.",
@@ -153,62 +148,12 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
       },
     ],
   },
-  Preços: {
-    title: "Preços claros",
-    description: "Consulte valores de referência e peça uma proposta adequada ao seu projecto.",
-    featureTitle: "Sem surpresas",
-    featureDescription: "Alinhamos o âmbito e o investimento antes de começar.",
-    featureHref: "#/precos",
-    columns: [
-      {
-        eyebrow: "VALORES DE REFERÊNCIA",
-        links: [
-          {
-            label: "Tabela de preços",
-            description: "Consulte os serviços com valores públicos.",
-            href: "#/precos",
-            icon: BarChart3,
-          },
-          {
-            label: "Assistência informática",
-            description: "Opções para configuração e manutenção.",
-            href: "#/servicos?categoria=assistencia",
-            icon: Wrench,
-          },
-          {
-            label: "Projectos digitais",
-            description: "Soluções avaliadas à medida.",
-            href: "#/servicos?categoria=digital",
-            icon: Code,
-          },
-        ],
-      },
-      {
-        eyebrow: "PRÓXIMOS PASSOS",
-        links: [
-          {
-            label: "Solicitar serviço",
-            description: "Receba uma proposta para a sua necessidade.",
-            href: "#/solicitar",
-            icon: ArrowUpRight,
-          },
-          {
-            label: "Como trabalhamos",
-            description: "Conheça o processo de acompanhamento.",
-            href: "#/sobre",
-            icon: UserRound,
-          },
-        ],
-      },
-    ],
-  },
 };
 
 const NAV_ITEMS = [
   { label: "Início", routeKey: "", href: "#/", hasMenu: false },
   { label: "Serviços", routeKey: "servicos", hasMenu: true },
   { label: "Portfólio", routeKey: "portfolio", hasMenu: true },
-  { label: "Preços", routeKey: "precos", hasMenu: true },
   { label: "Sobre nós", routeKey: "sobre", href: "#/sobre", hasMenu: false },
 ] as const;
 
@@ -234,7 +179,11 @@ export default function Navbar2({
   };
   const activeMenu = openMenu ? MEGA_MENUS[openMenu] : null;
   const FeatureIcon = activeMenu?.featureIcon ?? LifeBuoy;
-  const accountLabel = user ? (user.role === "admin" ? "Painel Admin" : "Minha área") : "Entrar";
+  const accountLabel = user
+    ? user.role === "admin"
+      ? "Painel Admin"
+      : "Minha área"
+    : "Área administrativa";
 
   const closeAll = () => {
     setOpenMenu(null);
